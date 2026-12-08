@@ -2,6 +2,7 @@ name: 每周五自动更新红利择时看板并推送微信
 
 on:
   schedule:
+    # 每周五 北京时间 15:35 = UTC 07:35 (周五收盘后35分钟自动运行)
     - cron: '35 7 * * 5'
   workflow_dispatch:
 
@@ -25,10 +26,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 抓取最新数据、生成 Bento 看板并推送微信
+      - name: 抓取最新数据、生成 Bento 看板并发送QQ邮箱周报
         env:
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+          QQ_EMAIL: ${{ secrets.QQ_EMAIL }}
+          QQ_SMTP_AUTH_CODE: ${{ secrets.QQ_SMTP_AUTH_CODE }}
           DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
         run: python main.py
 
