@@ -1,0 +1,64 @@
+{
+  "monthly_sip_budget": 3155,
+  "lump_sum_budget": 100000,
+  "core_ratio": 0.7,
+  "commission_rate": 5e-05,
+  "fallback_bond_10y": 1.55,
+  "circuit_breaker_drawdown_pct": 5.0,
+  "circuit_breaker_pos52w_pct": 80.0,
+  "etfs": [
+    {
+      "key": "etf50",
+      "name": "南方红利低波50 ETF",
+      "short_name": "南方50",
+      "code": "515450",
+      "market": "sh",
+      "index_name": "标普中国A股大盘红利低波50",
+      "csindex_code": "",
+      "funddb_names": [
+        "标普中国A股大盘红利低波50",
+        "标普A股大盘红利低波50",
+        "红利低波50"
+      ],
+      "ter_pct": 0.6,
+      "anchor_dy_pct": 4.34,
+      "anchor_price": 1.51,
+      "spread_thresholds": [
+        3.5,
+        3.2,
+        2.9,
+        2.5
+      ],
+      "theme_color": "#1F3864"
+    },
+    {
+      "key": "etf100",
+      "name": "博时红利低波100 ETF",
+      "short_name": "博时100",
+      "code": "159307",
+      "market": "sz",
+      "index_name": "中证红利低波动100",
+      "csindex_code": "930955",
+      "funddb_names": [
+        "中证红利低波100",
+        "红利低波100",
+        "中证红利低波动100"
+      ],
+      "ter_pct": 0.2,
+      "anchor_dy_pct": 4.5,
+      "anchor_price": 1.06,
+      "spread_thresholds": [
+        3.7,
+        3.35,
+        3.0,
+        2.6
+      ],
+      "theme_color": "#1B4D3E"
+    }
+  ],
+  "wechat_push": {
+    "pushplus_token": "",
+    "serverchan_key": "",
+    "dashboard_url": ""
+  }
+}
