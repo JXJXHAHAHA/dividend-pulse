@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-红利低波双标的 (515450 + 159307) 专属全自动择时看板生成器
+红利低波双标的 (515450 + 159307) 专属全自动择时看板生成器（QQ邮箱微信提醒版）
 功能：
 1. 自动拉取前复权日K线（主源 AKShare 东方财富，备源腾讯财经 qfqday，兼容国内外网络）
 2. 自动拉取中国10年期国债收益率、中证930955 / 韭圈儿股息率（失败自动降级动态锚点）
 3. 独立4维度100分模型（股债利差40 + 年线偏离25 + 52周位置20 + RSI情绪15）+ 高位防追高熔断
 4. 生成手机/电脑自适应 Bento 卡片网页 (docs/index.html)，可直接添加到手机主屏幕当小程序用
-5. 支持每周五定时推送到微信（PushPlus 推送加 / Server酱）
+5. 每周五自动发精美周报到 QQ 邮箱 → 微信“QQ邮箱提醒”零成本弹窗通知
 """
 
 import argparse
@@ -15,7 +15,9 @@ import datetime
 import json
 import math
 import os
-import sys
+import smtplib
+from email.header import Header
+from email.mime.text import MIMEText
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
 OUT_HTML_PATH = BASE_DIR / "docs" / "index.html"
 OUT_JSON_PATH = BASE_DIR / "docs" / "latest_data.json"
+DEFAULT_DASHBOARD_URL = "https://jxjxhahaha.github.io/dividend-pulse/"
 
 
 def load_config() -> dict:
@@ -41,9 +44,6 @@ def beijing_now() -> datetime.datetime:
 # 一、多源数据抓取层（带自动容错与前复权保障）
 # ==============================================================================
 def fetch_etf_history_qfq(code: str, market: str, days: int = 420) -> tuple[pd.DataFrame, str]:
-    """
-    获取 ETF 前复权(qfq)日线历史数据，返回 DataFrame(date, open, close, high, low, volume) 和数据源标记
-    """
     end_dt = beijing_now()
     start_dt = end_dt - datetime.timedelta(days=days)
     start_str = start_dt.strftime("%Y%m%d")
@@ -109,7 +109,6 @@ def fetch_etf_history_qfq(code: str, market: str, days: int = 420) -> tuple[pd.D
 
 
 def fetch_china_10y_bond(fallback: float = 1.55) -> tuple[float, str]:
-    """获取最新中国10年期国债收益率 (%)"""
     try:
         import akshare as ak
         start_str = (beijing_now() - datetime.timedelta(days=60)).strftime("%Y%m%d")
@@ -128,12 +127,6 @@ def fetch_china_10y_bond(fallback: float = 1.55) -> tuple[float, str]:
 
 
 def fetch_dividend_yield(etf_cfg: dict, latest_close: float) -> tuple[float, str]:
-    """
-    获取指数最新股息率 TTM (%)：
-    1. 若有中证指数代码(如 930955)，优先直连中证官方估值接口
-    2. 尝试韭圈儿(FundDB)指数股息率接口
-    3. 兜底：按 config.json 校准的锚点随最新价格动态反算（确保不崩）
-    """
     csindex_code = etf_cfg.get("csindex_code", "").strip()
     if csindex_code:
         try:
@@ -150,7 +143,6 @@ def fetch_dividend_yield(etf_cfg: dict, latest_close: float) -> tuple[float, str
         except Exception as e:
             print(f"[Warn] 中证接口拉取 {csindex_code} 股息率失败: {e}")
 
-    # 尝试 AKShare 韭圈儿接口
     for fname in etf_cfg.get("funddb_names", []):
         try:
             import akshare as ak
@@ -161,14 +153,13 @@ def fetch_dividend_yield(etf_cfg: dict, latest_close: float) -> tuple[float, str
                     s = pd.to_numeric(df[val_col], errors="coerce").dropna()
                     if not s.empty:
                         val = float(s.iloc[-1])
-                        if val < 0.2:  # 兼容小数格式
+                        if val < 0.2:
                             val *= 100.0
                         if 0.5 < val < 15.0:
                             return round(val, 2), "韭圈儿实时"
         except Exception:
             continue
 
-    # 兜底：根据校准锚点随现价反向动态推算
     anchor_dy = float(etf_cfg.get("anchor_dy_pct", 4.50))
     anchor_px = float(etf_cfg.get("anchor_price", latest_close))
     est_dy = anchor_dy * (anchor_px / latest_close) if latest_close > 0 else anchor_dy
@@ -198,27 +189,21 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
     daily_chg_pct = (latest_close / prev_close - 1.0) * 100.0
     trade_date = df["date"].iloc[-1].strftime("%Y-%m-%d")
 
-    # MA250（若刚上市不足250日则按可用最大窗口）
     win_ma = min(len(closes), 250)
     ma250 = float(closes.tail(win_ma).mean())
     ma250_dev_pct = (latest_close / ma250 - 1.0) * 100.0
 
-    # 52周高低点（近250交易日）
     win_52w = df.tail(min(len(df), 250))
     high_52w = float(win_52w["high"].max())
     low_52w = float(win_52w["low"].min())
-    drawdown_52w_pct = (latest_close / high_52w - 1.0) * 100.0  # 负数，如 -1.95%
+    drawdown_52w_pct = (latest_close / high_52w - 1.0) * 100.0
     pos_52w_pct = ((latest_close - low_52w) / (high_52w - low_52w) * 100.0) if high_52w > low_52w else 50.0
     pos_52w_pct = max(0.0, min(100.0, pos_52w_pct))
 
-    # 近21日涨跌幅
     idx_21 = max(0, len(closes) - 22)
     ret_21d_pct = (latest_close / float(closes.iloc[idx_21]) - 1.0) * 100.0
-
-    # RSI(14)
     rsi14 = compute_rsi(closes, 14)
 
-    # 1. 价值维度 (满分40): 股债利差
     spread_pct = round(dy_pct - bond_10y, 2)
     s40, s34, s26, s16 = etf_cfg["spread_thresholds"]
     if spread_pct >= s40:
@@ -232,7 +217,6 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
     else:
         score_val = 5
 
-    # 2. 趋势维度 (满分25): 前复权年线偏离
     if ma250_dev_pct <= -8.0:
         score_ma = 25
     elif ma250_dev_pct <= -3.0:
@@ -246,7 +230,6 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
     else:
         score_ma = 0
 
-    # 3. 防追高维度 (满分20): 52周高低点位置分位
     if pos_52w_pct <= 20.0:
         score_52w = 20
     elif pos_52w_pct <= 40.0:
@@ -258,7 +241,6 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
     else:
         score_52w = 0
 
-    # 4. 情绪逆向维度 (满分15): RSI(14)
     if rsi14 <= 30.0:
         score_rsi = 15
     elif rsi14 <= 40.0:
@@ -272,13 +254,11 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
 
     raw_score = score_val + score_ma + score_52w + score_rsi
 
-    # 高位防追高熔断：距52周高点回撤不足5% 或 处于52周80%以上高位，强制压顶至55分，杜绝最高点误报建底仓
     cb_dd = float(cfg.get("circuit_breaker_drawdown_pct", 5.0))
     cb_pos = float(cfg.get("circuit_breaker_pos52w_pct", 80.0))
     cb_triggered = (abs(drawdown_52w_pct) < cb_dd) or (pos_52w_pct >= cb_pos)
     final_score = min(raw_score, 55) if cb_triggered else raw_score
 
-    # 区间定性与专属操作建议
     if final_score >= 85:
         grade, zone_name, badge_cls = "S 级", "罕见黄金坑", "emerald-strong"
         action_10w = "打光波段买2档（100% 满仓吃息）"
@@ -298,10 +278,9 @@ def evaluate_etf(etf_cfg: dict, df: pd.DataFrame, bond_10y: float, dy_pct: float
         grade, zone_name, badge_cls = "E 级", "极度过热区", "rose"
         action_10w = "停买；清空波段仓回资金池（留70%底仓）"
 
-    # 关键参考目标价（基于52周最高点，帮用户一眼看清跌到多少能出手）
-    target_core_px = round(high_52w * 0.95, 3)   # 高点回撤 -5%（底仓门槛）
-    target_sw1_px = round(high_52w * 0.90, 3)    # 高点回撤 -10%（波段1档）
-    target_sw2_px = round(high_52w * 0.85, 3)    # 高点回撤 -15%（波段2档）
+    target_core_px = round(high_52w * 0.95, 3)
+    target_sw1_px = round(high_52w * 0.90, 3)
+    target_sw2_px = round(high_52w * 0.85, 3)
 
     return {
         "key": etf_cfg["key"],
@@ -433,7 +412,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
           {cb_banner}
 
           <div class="bento-grid">
-            <!-- Hero Score Card -->
             <div class="card hero-score tone-{r['badge_cls']}">
               <div class="card-label">4维度独立综合评分 (满分100)</div>
               <div class="score-row">
@@ -449,7 +427,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
               </div>
             </div>
 
-            <!-- Price & Targets Card -->
             <div class="card price-card">
               <div class="card-label">前复权收盘价 · {r['hist_src']}</div>
               <div class="price-row">
@@ -468,7 +445,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
               </div>
             </div>
 
-            <!-- Dimension 1: Spread -->
             <div class="card dim-card">
               <div class="dim-top">
                 <span class="card-label">① 价值锚 · 股债利差</span>
@@ -479,7 +455,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
               <div class="bar-track"><div class="bar-fill" style="width:{int(s['val']/40*100)}%;background:{r['theme_color']}"></div></div>
             </div>
 
-            <!-- Dimension 2: MA250 -->
             <div class="card dim-card">
               <div class="dim-top">
                 <span class="card-label">② 趋势锚 · 年线偏离</span>
@@ -490,7 +465,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
               <div class="bar-track"><div class="bar-fill" style="width:{int(s['ma']/25*100)}%;background:{r['theme_color']}"></div></div>
             </div>
 
-            <!-- Dimension 3: 52W Position -->
             <div class="card dim-card">
               <div class="dim-top">
                 <span class="card-label">③ 防追高 · 52周位置</span>
@@ -501,7 +475,6 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
               <div class="bar-track"><div class="bar-fill" style="width:{min(100, int(r['pos_52w_pct']))}%;background:{'#DC2626' if r['pos_52w_pct']>=80 else '#059669'}"></div></div>
             </div>
 
-            <!-- Dimension 4: RSI(14) -->
             <div class="card dim-card">
               <div class="dim-top">
                 <span class="card-label">④ 情绪锚 · RSI(14)</span>
@@ -527,104 +500,45 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
   <title>红利低波专属择时看板 · 515450 & 159307</title>
   <style>
     :root {{
-      --bg: #F4F5F7;
-      --card: #FFFFFF;
-      --text: #0F172A;
-      --muted: #64748B;
-      --border: #E2E8F0;
-      --radius: 20px;
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      --bg: #F4F5F7; --card: #FFFFFF; --text: #0F172A; --muted: #64748B;
+      --border: #E2E8F0; --radius: 20px; --shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
     }}
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     body {{
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 20px 16px 48px;
-      -webkit-font-smoothing: antialiased;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      padding: 20px 16px 48px; -webkit-font-smoothing: antialiased;
     }}
     .container {{ max-width: 1020px; margin: 0 auto; }}
-    .topbar {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-      gap: 12px; margin-bottom: 20px; padding: 4px 2px;
-    }}
-    .brand-eyebrow {{
-      font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
-      color: #1B4D3E; background: #DCFCE7; display: inline-block; padding: 3px 10px;
-      border-radius: 999px; margin-bottom: 6px;
-    }}
+    .topbar {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 20px; padding: 4px 2px; }}
+    .brand-eyebrow {{ font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #1B4D3E; background: #DCFCE7; display: inline-block; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }}
     h1 {{ font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }}
-    .update-chip {{
-      font-size: 12px; color: var(--muted); background: var(--card);
-      border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px;
-    }}
-
-    /* Monthly SIP Hero Banner */
-    .sip-banner {{
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-      color: #FFFFFF; border-radius: var(--radius); padding: 20px 22px;
-      margin-bottom: 24px; box-shadow: 0 10px 28px rgba(15,23,42,0.12);
-      display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center;
-    }}
-    .sip-tag {{
-      font-size: 11px; font-weight: 600; color: #93C5FD; letter-spacing: 0.6px; margin-bottom: 6px;
-    }}
+    .update-chip {{ font-size: 12px; color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }}
+    .sip-banner {{ background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: #FFFFFF; border-radius: var(--radius); padding: 20px 22px; margin-bottom: 24px; box-shadow: 0 10px 28px rgba(15,23,42,0.12); display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center; }}
+    .sip-tag {{ font-size: 11px; font-weight: 600; color: #93C5FD; letter-spacing: 0.6px; margin-bottom: 6px; }}
     .sip-title {{ font-size: 20px; font-weight: 800; margin-bottom: 6px; color: #86EFAC; }}
     .sip-desc {{ font-size: 13px; color: #CBD5E1; }}
-    .sip-right {{
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 14px; padding: 14px 16px;
-    }}
+    .sip-right {{ background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 14px 16px; }}
     .sip-order {{ font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }}
     .sip-fee {{ font-size: 12px; color: #94A3B8; }}
-
-    /* ETF Section */
     .etf-section {{ margin-bottom: 28px; }}
-    .section-header {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 12px; padding: 0 2px;
-    }}
+    .section-header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding: 0 2px; }}
     .title-group {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
     .title-group h2 {{ font-size: 18px; font-weight: 700; }}
-    .code-pill {{
-      color: #FFF; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px;
-      font-variant-numeric: tabular-nums;
-    }}
-    .fee-pill {{
-      font-size: 11px; font-weight: 600; color: #475569; background: #E2E8F0;
-      padding: 2px 8px; border-radius: 999px;
-    }}
+    .code-pill {{ color: #FFF; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; }}
+    .fee-pill {{ font-size: 11px; font-weight: 600; color: #475569; background: #E2E8F0; padding: 2px 8px; border-radius: 999px; }}
     .meta-text {{ font-size: 12px; color: var(--muted); }}
-
-    .cb-alert {{
-      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B;
-      border-radius: 14px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px;
-      display: flex; align-items: flex-start; gap: 8px;
-    }}
-
-    .bento-grid {{
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }}
-    .card {{
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
-    }}
-    .hero-score {{ grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; }}
-    .price-card {{ grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; }}
+    .cb-alert {{ background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; border-radius: 14px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 8px; }}
+    .bento-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }}
+    .card {{ background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }}
+    .hero-score, .price-card {{ grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; }}
     .dim-card {{ grid-column: span 1; }}
-
     .card-label {{ font-size: 12px; font-weight: 600; color: var(--muted); }}
     .score-row {{ display: flex; align-items: baseline; gap: 14px; margin: 8px 0 12px; }}
     .score-num {{ font-size: 48px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }}
     .score-badges {{ display: flex; flex-direction: column; gap: 4px; }}
-    .grade-pill {{
-      font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-block;
-    }}
+    .grade-pill {{ font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-block; }}
     .raw-note {{ font-size: 11px; color: var(--muted); }}
-
     .tone-emerald-strong {{ background: #ECFDF5; border-color: #6EE7B7; }}
     .tone-emerald-strong .score-num, .tone-emerald-strong .grade-pill {{ color: #065F46; }}
     .tone-emerald-strong .grade-pill {{ background: #A7F3D0; }}
@@ -643,50 +557,32 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
     .tone-rose {{ background: #FFF1F2; border-color: #FDA4AF; }}
     .tone-rose .score-num, .tone-rose .grade-pill {{ color: #9F1239; }}
     .tone-rose .grade-pill {{ background: #FECDD3; }}
-
-    .action-box {{
-      background: rgba(255,255,255,0.75); border-radius: 12px; padding: 10px 12px;
-      border: 1px solid rgba(15,23,42,0.06);
-    }}
+    .action-box {{ background: rgba(255,255,255,0.75); border-radius: 12px; padding: 10px 12px; border: 1px solid rgba(15,23,42,0.06); }}
     .action-lbl {{ font-size: 11px; color: var(--muted); }}
     .action-val {{ font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 2px; }}
-
     .price-row {{ display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; }}
     .price-main {{ font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; }}
     .chg-tag {{ font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; }}
     .chg-tag.up {{ background: #FEE2E2; color: #DC2626; }}
     .chg-tag.down {{ background: #DCFCE7; color: #16A34A; }}
-
-    .sub-metrics {{
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-    }}
+    .sub-metrics {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }}
     .sub-metrics div {{ display: flex; flex-direction: column; }}
     .sub-metrics span {{ font-size: 11px; color: var(--muted); }}
     .sub-metrics strong {{ font-size: 14px; font-variant-numeric: tabular-nums; }}
-    .targets-strip {{
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; color: #475569;
-    }}
+    .targets-strip {{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; color: #475569; }}
     .targets-strip b {{ color: #0F172A; }}
-
     .dim-top {{ display: flex; justify-content: space-between; align-items: center; gap: 4px; }}
     .dim-score {{ font-size: 12px; font-weight: 700; color: #334155; background: #F1F5F9; padding: 2px 7px; border-radius: 6px; }}
     .dim-big {{ font-size: 24px; font-weight: 800; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }}
     .dim-sub {{ font-size: 11.5px; color: var(--muted); min-height: 32px; }}
     .bar-track {{ height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 10px; }}
     .bar-fill {{ height: 100%; border-radius: 999px; }}
-
-    /* Rules Footer Card */
-    .rules-card {{
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 18px 20px; box-shadow: var(--shadow); font-size: 13px; color: #334155;
-    }}
+    .rules-card {{ background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); font-size: 13px; color: #334155; }}
     .rules-card h3 {{ font-size: 15px; margin-bottom: 10px; color: var(--text); }}
     .rules-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }}
     .rule-item {{ background: #F8FAFC; border-radius: 12px; padding: 12px; border: 1px solid #E2E8F0; }}
     .rule-item strong {{ display: block; margin-bottom: 4px; color: #0F172A; }}
     .footer-note {{ text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 20px; }}
-
     @media (max-width: 820px) {{
       .sip-banner {{ grid-template-columns: 1fr; }}
       .bento-grid {{ grid-template-columns: repeat(2, 1fr); }}
@@ -733,7 +629,7 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
         </div>
         <div class="rule-item">
           <strong>3. 周五收盘决策 + 48小时冷静期</strong>
-          每周五 15:35 自动刷新并推送微信，周末复核资金，下周一开盘挂限价单；工作日盘中不盯盘、不情绪化操作。
+          每周五 15:35 自动刷新并发送邮件至 QQ 邮箱（微信弹窗提醒），周末复核资金，下周一开盘挂限价单。
         </div>
       </div>
     </section>
@@ -749,78 +645,97 @@ def render_bento_html(results: list[dict], sip: dict, bond_10y: float, bond_src:
 
 
 # ==============================================================================
-# 四、微信自动推送（支持 PushPlus 推送加 & Server酱）
+# 四、QQ 邮箱自动发信（配合微信“QQ邮箱提醒”实现零成本微信弹窗）
 # ==============================================================================
-def push_to_wechat(results: list[dict], sip: dict, bond_10y: float, cfg: dict):
-    push_cfg = cfg.get("wechat_push", {})
-    pp_token = os.environ.get("PUSHPLUS_TOKEN") or push_cfg.get("pushplus_token", "")
-    sc_key = os.environ.get("SERVERCHAN_KEY") or push_cfg.get("serverchan_key", "")
-    dash_url = os.environ.get("DASHBOARD_URL") or push_cfg.get("dashboard_url", "")
+def build_email_html(results: list[dict], sip: dict, bond_10y: float, dash_url: str) -> str:
+    now_str = beijing_now().strftime("%Y-%m-%d %H:%M")
 
-    if not pp_token and not sc_key:
-        print("[Info] 未配置微信推送 Token（本地运行可忽略），跳过微信推送。")
+    def etf_block(r: dict) -> str:
+        s = r["scores"]
+        cb_tag = ' <span style="background:#FEE2E2;color:#B91C1C;padding:2px 6px;border-radius:4px;font-size:12px;">🛡️高位熔断</span>' if r["cb_triggered"] else ""
+        score_color = "#059669" if s["final"] >= 65 else ("#D97706" if s["final"] >= 30 else "#DC2626")
+        return f"""
+        <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:700;color:#0F172A;margin-bottom:6px;">
+            {r['name']} ({r['code']}){cb_tag}
+          </div>
+          <div style="font-size:24px;font-weight:800;color:{score_color};margin-bottom:6px;">
+            {s['final']} 分 <span style="font-size:13px;font-weight:600;color:#475569;">({r['grade']} · {r['zone_name']})</span>
+          </div>
+          <div style="font-size:13px;color:#334155;line-height:1.7;">
+            现价：<b>{r['price']:.3f}</b>（距52周高点 {r['drawdown_52w_pct']:.2f}% ｜ 52周分位 {r['pos_52w_pct']:.1f}%）<br/>
+            股息率：{r['dy_pct']:.2f}% ｜ 股债利差：+{r['spread_pct']:.2f}% ｜ 年线偏离：{r['ma250_dev_pct']:+.2f}% ｜ RSI：{r['rsi14']:.1f}<br/>
+            🎯 参考买点：底仓≤<b>{r['targets']['core_70']:.3f}</b> ｜ 波段1≤<b>{r['targets']['swing_1']:.3f}</b> ｜ 波段2≤<b>{r['targets']['swing_2']:.3f}</b><br/>
+            📌 <b>10万存量指令：</b><span style="color:#0F172A;">{r['action_10w']}</span>
+          </div>
+        </div>
+        """
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<body style="margin:0;padding:16px;background:#F4F5F7;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;">
+  <div style="max-width:600px;margin:0 auto;">
+    <div style="background:#0F172A;color:#FFFFFF;border-radius:14px;padding:16px 18px;margin-bottom:14px;">
+      <div style="font-size:12px;color:#93C5FD;">红利低波专属择时周报 · {now_str}</div>
+      <div style="font-size:18px;font-weight:800;margin-top:4px;color:#86EFAC;">{sip['rec_title']}</div>
+      <div style="font-size:13px;color:#E2E8F0;margin-top:6px;">
+        发薪日定投：{sip['order_txt']}<br/>
+        定投力度：{sip['mult_txt']}（10Y国债 {bond_10y:.2f}%）
+      </div>
+    </div>
+
+    {etf_block(results[0])}
+    {etf_block(results[1])}
+
+    <div style="text-align:center;margin-top:18px;">
+      <a href="{dash_url}" style="display:inline-block;background:#1F3864;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:700;padding:11px 24px;border-radius:10px;">
+        👉 点击打开完整 Bento 卡片看板
+      </a>
+    </div>
+    <div style="text-align:center;font-size:11px;color:#94A3B8;margin-top:12px;">
+      GitHub Actions 自动生成 · 可在手机浏览器将看板添加到主屏幕随时查看
+    </div>
+  </div>
+</body>
+</html>"""
+
+
+def send_qq_email(results: list[dict], sip: dict, bond_10y: float, cfg: dict):
+    qq_email = os.environ.get("QQ_EMAIL", "").strip()
+    auth_code = os.environ.get("QQ_SMTP_AUTH_CODE", "").strip()
+    to_email = os.environ.get("QQ_TO_EMAIL", "").strip() or qq_email
+    dash_url = os.environ.get("DASHBOARD_URL", "").strip() or cfg.get("wechat_push", {}).get("dashboard_url", "").strip() or DEFAULT_DASHBOARD_URL
+
+    if not qq_email or not auth_code:
+        print("[Info] 未配置 QQ_EMAIL 或 QQ_SMTP_AUTH_CODE，跳过邮件推送。")
         return
 
     r50, r100 = results[0], results[1]
-    title = f"红利择时周报：50({r50['scores']['final']}分) | 100({r100['scores']['final']}分)"
+    subject = f"红利择时周报：50({r50['scores']['final']}分) | 100({r100['scores']['final']}分)"
+    html_body = build_email_html(results, sip, bond_10y, dash_url)
 
-    lines = [
-        f"### 📅 更新时间：{beijing_now().strftime('%Y-%m-%d %H:%M')}（10Y国债 {bond_10y:.2f}%）",
-        "",
-        f"#### 1. {r50['name']} ({r50['code']})",
-        f"- **综合评分：{r50['scores']['final']} 分（{r50['grade']}·{r50['zone_name']}）**" + (" 🛡️触发高位熔断" if r50["cb_triggered"] else ""),
-        f"- 现价 `{r50['price']:.3f}`（距52周高点 `{r50['drawdown_52w_pct']:.2f}%` | 52周位 `{r50['pos_52w_pct']:.1f}%`）",
-        f"- 股息率 `{r50['dy_pct']:.2f}%` | 利差 `+{r50['spread_pct']:.2f}%` | 年线偏离 `{r50['ma250_dev_pct']:+.2f}%` | RSI `{r50['rsi14']:.1f}`",
-        f"- **10万存量动作**：{r50['action_10w']}",
-        "",
-        f"#### 2. {r100['name']} ({r100['code']})",
-        f"- **综合评分：{r100['scores']['final']} 分（{r100['grade']}·{r100['zone_name']}）**" + (" 🛡️触发高位熔断" if r100["cb_triggered"] else ""),
-        f"- 现价 `{r100['price']:.3f}`（距52周高点 `{r100['drawdown_52w_pct']:.2f}%` | 52周位 `{r100['pos_52w_pct']:.1f}%`）",
-        f"- 股息率 `{r100['dy_pct']:.2f}%` | 利差 `+{r100['spread_pct']:.2f}%` | 年线偏离 `{r100['ma250_dev_pct']:+.2f}%` | RSI `{r100['rsi14']:.1f}`",
-        f"- **10万存量动作**：{r100['action_10w']}",
-        "",
-        "#### 💰 发薪日定投自动建议",
-        f"- **{sip['rec_title']}**",
-        f"- {sip['order_txt']}（{sip['mult_txt']}）",
-    ]
-    if dash_url:
-        lines.append(f"\n👉 [点击打开完整 Bento 卡片看板]({dash_url})")
-    md_body = "\n".join(lines)
+    msg = MIMEText(html_body, "html", "utf-8")
+    msg["From"] = f"DividendPulse <{qq_email}>"
+    msg["To"] = to_email
+    msg["Subject"] = Header(subject, "utf-8")
 
-    # PushPlus 推送加（推荐，微信免费扫码即用）
-    if pp_token:
-        try:
-            resp = requests.post(
-                "https://www.pushplus.plus/send",
-                json={"token": pp_token, "title": title, "content": md_body, "template": "markdown"},
-                timeout=15,
-            )
-            print("[PushPlus] 微信推送响应:", resp.text[:200])
-        except Exception as e:
-            print("[Warn] PushPlus 推送失败:", e)
-
-    # Server酱
-    if sc_key:
-        try:
-            resp = requests.post(
-                f"https://sctapi.ftqq.com/{sc_key}.send",
-                data={"title": title, "desp": md_body},
-                timeout=15,
-            )
-            print("[Server酱] 微信推送响应:", resp.text[:200])
-        except Exception as e:
-            print("[Warn] Server酱推送失败:", e)
+    try:
+        with smtplib.SMTP_SSL("smtp.qq.com", 465, timeout=20) as server:
+            server.login(qq_email, auth_code)
+            server.sendmail(qq_email, [to_email], msg.as_string())
+        print(f"[QQ邮箱] 周报已成功发送至 {to_email}，请查收微信“QQ邮箱提醒”！")
+    except Exception as e:
+        print(f"[Error] QQ邮箱发送失败，请检查 QQ_EMAIL 和 16位授权码是否正确: {e}")
+        raise
 
 
 # ==============================================================================
-# 五、演示数据模式（仅用于首次离线预览界面效果）
+# 五、演示数据模式（仅用于离线预览）
 # ==============================================================================
 def build_demo_df(base_high: float, latest: float, low_52w: float, ma250_target: float) -> pd.DataFrame:
     dates = pd.bdate_range(end="2026-12-08", periods=260)
-    # Construct smooth synthetic curve matching target low, high, ma250, latest
     t = np.linspace(0, 1, 260)
     curve = low_52w + (base_high - low_52w) * (0.55 + 0.45 * np.sin((t - 0.15) * math.pi * 0.85))
-    # Adjust mean toward ma250_target while pinning last 5 points near latest
     curve = curve * (ma250_target / np.mean(curve))
     curve[20] = low_52w
     curve[-12] = base_high
@@ -842,7 +757,7 @@ def build_demo_df(base_high: float, latest: float, low_52w: float, ma250_target:
 def main():
     parser = argparse.ArgumentParser(description="红利低波专属择时看板生成器")
     parser.add_argument("--demo", action="store_true", help="使用演示数据离线渲染预览页面")
-    parser.add_argument("--no-push", action="store_true", help="跳过微信推送")
+    parser.add_argument("--no-push", action="store_true", help="跳过邮件推送")
     args = parser.parse_args()
 
     cfg = load_config()
@@ -886,7 +801,7 @@ def main():
     print(f"[OK] 专属 Bento 卡片网页已生成: {OUT_HTML_PATH}")
 
     if not args.demo and not args.no_push:
-        push_to_wechat(results, sip, bond_10y, cfg)
+        send_qq_email(results, sip, bond_10y, cfg)
 
 
 if __name__ == "__main__":
