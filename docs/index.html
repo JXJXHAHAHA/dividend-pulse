@@ -1,1 +1,426 @@
-<h1>看板初始化中...</h1>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="红利择时看板" />
+  <title>红利低波专属择时看板 · 515450 & 159307</title>
+  <style>
+    :root {
+      --bg: #F4F5F7;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 20px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 12px; margin-bottom: 20px; padding: 4px 2px;
+    }
+    .brand-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+      color: #1B4D3E; background: #DCFCE7; display: inline-block; padding: 3px 10px;
+      border-radius: 999px; margin-bottom: 6px;
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+    .update-chip {
+      font-size: 12px; color: var(--muted); background: var(--card);
+      border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px;
+    }
+
+    /* Monthly SIP Hero Banner */
+    .sip-banner {
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      color: #FFFFFF; border-radius: var(--radius); padding: 20px 22px;
+      margin-bottom: 24px; box-shadow: 0 10px 28px rgba(15,23,42,0.12);
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center;
+    }
+    .sip-tag {
+      font-size: 11px; font-weight: 600; color: #93C5FD; letter-spacing: 0.6px; margin-bottom: 6px;
+    }
+    .sip-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; color: #86EFAC; }
+    .sip-desc { font-size: 13px; color: #CBD5E1; }
+    .sip-right {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .sip-order { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+    .sip-fee { font-size: 12px; color: #94A3B8; }
+
+    /* ETF Section */
+    .etf-section { margin-bottom: 28px; }
+    .section-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 12px; padding: 0 2px;
+    }
+    .title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-group h2 { font-size: 18px; font-weight: 700; }
+    .code-pill {
+      color: #FFF; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .fee-pill {
+      font-size: 11px; font-weight: 600; color: #475569; background: #E2E8F0;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .meta-text { font-size: 12px; color: var(--muted); }
+
+    .cb-alert {
+      background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B;
+      border-radius: 14px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .hero-score { grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; }
+    .price-card { grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; }
+    .dim-card { grid-column: span 1; }
+
+    .card-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .score-row { display: flex; align-items: baseline; gap: 14px; margin: 8px 0 12px; }
+    .score-num { font-size: 48px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .score-badges { display: flex; flex-direction: column; gap: 4px; }
+    .grade-pill {
+      font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-block;
+    }
+    .raw-note { font-size: 11px; color: var(--muted); }
+
+    .tone-emerald-strong { background: #ECFDF5; border-color: #6EE7B7; }
+    .tone-emerald-strong .score-num, .tone-emerald-strong .grade-pill { color: #065F46; }
+    .tone-emerald-strong .grade-pill { background: #A7F3D0; }
+    .tone-emerald { background: #F0FDF4; border-color: #86EFAC; }
+    .tone-emerald .score-num, .tone-emerald .grade-pill { color: #166534; }
+    .tone-emerald .grade-pill { background: #BBF7D0; }
+    .tone-green { background: #F7FEE7; border-color: #BEF264; }
+    .tone-green .score-num, .tone-green .grade-pill { color: #3F6212; }
+    .tone-green .grade-pill { background: #D9F99D; }
+    .tone-slate { background: #F8FAFC; border-color: #CBD5E1; }
+    .tone-slate .score-num, .tone-slate .grade-pill { color: #334155; }
+    .tone-slate .grade-pill { background: #E2E8F0; }
+    .tone-amber { background: #FFFBEB; border-color: #FCD34D; }
+    .tone-amber .score-num, .tone-amber .grade-pill { color: #92400E; }
+    .tone-amber .grade-pill { background: #FDE68A; }
+    .tone-rose { background: #FFF1F2; border-color: #FDA4AF; }
+    .tone-rose .score-num, .tone-rose .grade-pill { color: #9F1239; }
+    .tone-rose .grade-pill { background: #FECDD3; }
+
+    .action-box {
+      background: rgba(255,255,255,0.75); border-radius: 12px; padding: 10px 12px;
+      border: 1px solid rgba(15,23,42,0.06);
+    }
+    .action-lbl { font-size: 11px; color: var(--muted); }
+    .action-val { font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+    .price-row { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; }
+    .price-main { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .chg-tag { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; }
+    .chg-tag.up { background: #FEE2E2; color: #DC2626; }
+    .chg-tag.down { background: #DCFCE7; color: #16A34A; }
+
+    .sub-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .sub-metrics div { display: flex; flex-direction: column; }
+    .sub-metrics span { font-size: 11px; color: var(--muted); }
+    .sub-metrics strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .targets-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; color: #475569;
+    }
+    .targets-strip b { color: #0F172A; }
+
+    .dim-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .dim-score { font-size: 12px; font-weight: 700; color: #334155; background: #F1F5F9; padding: 2px 7px; border-radius: 6px; }
+    .dim-big { font-size: 24px; font-weight: 800; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+    .dim-sub { font-size: 11.5px; color: var(--muted); min-height: 32px; }
+    .bar-track { height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Rules Footer Card */
+    .rules-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow); font-size: 13px; color: #334155;
+    }
+    .rules-card h3 { font-size: 15px; margin-bottom: 10px; color: var(--text); }
+    .rules-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .rule-item { background: #F8FAFC; border-radius: 12px; padding: 12px; border: 1px solid #E2E8F0; }
+    .rule-item strong { display: block; margin-bottom: 4px; color: #0F172A; }
+    .footer-note { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 20px; }
+
+    @media (max-width: 820px) {
+      .sip-banner { grid-template-columns: 1fr; }
+      .bento-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-score, .price-card { grid-column: span 2; }
+      .dim-card { grid-column: span 1; }
+      .rules-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-eyebrow">DIVIDEND PULSE · 专属个人版</div>
+        <h1>红利低波双标的择时看板</h1>
+      </div>
+      <div class="update-chip">更新时间：2026-12-08 21:41 (北京) · 10Y国债 1.55% (配置基准锚)</div>
+    </header>
+
+    <div class="sip-banner">
+      <div>
+        <div class="sip-tag">每月发薪日定投 · 双标的比高分自动推荐 (预算 ¥3,155/月)</div>
+        <div class="sip-title">优先买入：博时红利低波100 ETF (159307)</div>
+        <div class="sip-desc">定投力度：0.5倍减半定投（另50%暂存货基511880） · 建议发薪日 10:30–14:45 盘中场内下单</div>
+      </div>
+      <div class="sip-right">
+        <div class="sip-order">159307 场内限价买 1,400 股（约 ¥1,512）</div>
+        <div class="sip-fee">场内万0.5免5估算佣金：约 ¥0.08（ETF免印花税）</div>
+      </div>
+    </div>
+
+    
+        <section class="etf-section">
+          <div class="section-header">
+            <div class="title-group">
+              <span class="code-pill" style="background:#1F3864">515450</span>
+              <h2>南方红利低波50 ETF</h2>
+              <span class="fee-pill">年运作费 0.60%</span>
+            </div>
+            <div class="meta-text">基准指数：标普中国A股大盘红利低波50 · 交易日 2026-12-08</div>
+          </div>
+
+          
+            <div class="cb-alert">
+              <span class="cb-icon">🛡️</span>
+              <span><strong>高位防追高熔断生效：</strong>原始分 19 分已压顶至 19 分（距52周高点仅 -1.30%，52周分位 93.1%），严禁追高一次性建底仓！</span>
+            </div>
+            
+
+          <div class="bento-grid">
+            <!-- Hero Score Card -->
+            <div class="card hero-score tone-rose">
+              <div class="card-label">4维度独立综合评分 (满分100)</div>
+              <div class="score-row">
+                <div class="score-num">19</div>
+                <div class="score-badges">
+                  <span class="grade-pill">E 级 · 极度过热区</span>
+                  <span class="raw-note">原始分 19 分</span>
+                </div>
+              </div>
+              <div class="action-box">
+                <div class="action-lbl">10万存量策略指令</div>
+                <div class="action-val">停买；清空波段仓回资金池（留70%底仓）</div>
+              </div>
+            </div>
+
+            <!-- Price & Targets Card -->
+            <div class="card price-card">
+              <div class="card-label">前复权收盘价 · 腾讯财经(前复权)</div>
+              <div class="price-row">
+                <span class="price-main">1.520</span>
+                <span class="chg-tag down">-0.52%</span>
+              </div>
+              <div class="sub-metrics">
+                <div><span>52周高点</span><strong>1.540</strong></div>
+                <div><span>距高点回撤</span><strong>-1.30%</strong></div>
+                <div><span>近21日涨跌</span><strong>+4.11%</strong></div>
+              </div>
+              <div class="targets-strip">
+                <span>🎯 参考买点：底仓≤<b>1.463</b></span>
+                <span>波段1≤<b>1.386</b></span>
+                <span>波段2≤<b>1.309</b></span>
+              </div>
+            </div>
+
+            <!-- Dimension 1: Spread -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">① 价值锚 · 股债利差</span>
+                <span class="dim-score">16 / 40分</span>
+              </div>
+              <div class="dim-big">+2.76%</div>
+              <div class="dim-sub">股息率 4.31% (动态锚点推算) − 国债 1.55%</div>
+              <div class="bar-track"><div class="bar-fill" style="width:40%;background:#1F3864"></div></div>
+            </div>
+
+            <!-- Dimension 2: MA250 -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">② 趋势锚 · 年线偏离</span>
+                <span class="dim-score">0 / 25分</span>
+              </div>
+              <div class="dim-big">+10.01%</div>
+              <div class="dim-sub">前复权 MA250 年线：1.382（负值越深越便宜）</div>
+              <div class="bar-track"><div class="bar-fill" style="width:0%;background:#1F3864"></div></div>
+            </div>
+
+            <!-- Dimension 3: 52W Position -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">③ 防追高 · 52周位置</span>
+                <span class="dim-score">0 / 20分</span>
+              </div>
+              <div class="dim-big">93.1%</div>
+              <div class="dim-sub">年内区间 1.250 ~ 1.540（≥80%触发熔断）</div>
+              <div class="bar-track"><div class="bar-fill" style="width:93%;background:#DC2626"></div></div>
+            </div>
+
+            <!-- Dimension 4: RSI(14) -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">④ 情绪锚 · RSI(14)</span>
+                <span class="dim-score">3 / 15分</span>
+              </div>
+              <div class="dim-big">64.1</div>
+              <div class="dim-sub">≤30 极度超卖(15分) · ≥68 短期过热(0分)</div>
+              <div class="bar-track"><div class="bar-fill" style="width:64%;background:#2563EB"></div></div>
+            </div>
+          </div>
+        </section>
+        
+        <section class="etf-section">
+          <div class="section-header">
+            <div class="title-group">
+              <span class="code-pill" style="background:#1B4D3E">159307</span>
+              <h2>博时红利低波100 ETF</h2>
+              <span class="fee-pill">年运作费 0.20%</span>
+            </div>
+            <div class="meta-text">基准指数：中证红利低波动100 · 交易日 2026-12-08</div>
+          </div>
+
+          
+            <div class="cb-alert">
+              <span class="cb-icon">🛡️</span>
+              <span><strong>高位防追高熔断生效：</strong>原始分 26 分已压顶至 26 分（距52周高点仅 -0.92%，52周分位 94.0%），严禁追高一次性建底仓！</span>
+            </div>
+            
+
+          <div class="bento-grid">
+            <!-- Hero Score Card -->
+            <div class="card hero-score tone-rose">
+              <div class="card-label">4维度独立综合评分 (满分100)</div>
+              <div class="score-row">
+                <div class="score-num">26</div>
+                <div class="score-badges">
+                  <span class="grade-pill">E 级 · 极度过热区</span>
+                  <span class="raw-note">原始分 26 分</span>
+                </div>
+              </div>
+              <div class="action-box">
+                <div class="action-lbl">10万存量策略指令</div>
+                <div class="action-val">停买；清空波段仓回资金池（留70%底仓）</div>
+              </div>
+            </div>
+
+            <!-- Price & Targets Card -->
+            <div class="card price-card">
+              <div class="card-label">前复权收盘价 · 腾讯财经(前复权)</div>
+              <div class="price-row">
+                <span class="price-main">1.080</span>
+                <span class="chg-tag up">+0.47%</span>
+              </div>
+              <div class="sub-metrics">
+                <div><span>52周高点</span><strong>1.090</strong></div>
+                <div><span>距高点回撤</span><strong>-0.92%</strong></div>
+                <div><span>近21日涨跌</span><strong>+1.89%</strong></div>
+              </div>
+              <div class="targets-strip">
+                <span>🎯 参考买点：底仓≤<b>1.036</b></span>
+                <span>波段1≤<b>0.981</b></span>
+                <span>波段2≤<b>0.926</b></span>
+              </div>
+            </div>
+
+            <!-- Dimension 1: Spread -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">① 价值锚 · 股债利差</span>
+                <span class="dim-score">16 / 40分</span>
+              </div>
+              <div class="dim-big">+2.87%</div>
+              <div class="dim-sub">股息率 4.42% (动态锚点推算) − 国债 1.55%</div>
+              <div class="bar-track"><div class="bar-fill" style="width:40%;background:#1B4D3E"></div></div>
+            </div>
+
+            <!-- Dimension 2: MA250 -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">② 趋势锚 · 年线偏离</span>
+                <span class="dim-score">7 / 25分</span>
+              </div>
+              <div class="dim-big">+4.81%</div>
+              <div class="dim-sub">前复权 MA250 年线：1.030（负值越深越便宜）</div>
+              <div class="bar-track"><div class="bar-fill" style="width:28%;background:#1B4D3E"></div></div>
+            </div>
+
+            <!-- Dimension 3: 52W Position -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">③ 防追高 · 52周位置</span>
+                <span class="dim-score">0 / 20分</span>
+              </div>
+              <div class="dim-big">94.0%</div>
+              <div class="dim-sub">年内区间 0.924 ~ 1.090（≥80%触发熔断）</div>
+              <div class="bar-track"><div class="bar-fill" style="width:94%;background:#DC2626"></div></div>
+            </div>
+
+            <!-- Dimension 4: RSI(14) -->
+            <div class="card dim-card">
+              <div class="dim-top">
+                <span class="card-label">④ 情绪锚 · RSI(14)</span>
+                <span class="dim-score">3 / 15分</span>
+              </div>
+              <div class="dim-big">65.5</div>
+              <div class="dim-sub">≤30 极度超卖(15分) · ≥68 短期过热(0分)</div>
+              <div class="bar-track"><div class="bar-fill" style="width:65%;background:#2563EB"></div></div>
+            </div>
+          </div>
+        </section>
+        
+
+    <section class="rules-card">
+      <h3>📌 个人执行纪律速查（¥100,000 存量 + 月定投）</h3>
+      <div class="rules-grid">
+        <div class="rule-item">
+          <strong>1. 70% 一次性永久底仓 (¥70,000)</strong>
+          评分 ≥ 65 分且未触发高位熔断（距52周高点回撤 ≥5%）时一次性买入；买完锁死只吃息，任何高点都不卖。
+        </div>
+        <div class="rule-item">
+          <strong>2. 30% 现金波段池 (¥15,000 × 2档)</strong>
+          平时停放场内货基 511880 吃息；评分 ≥75 分买1档、≥85 分买2档；冲高 ≤35 分止盈一半波段、<25 分清空波段回资金池。
+        </div>
+        <div class="rule-item">
+          <strong>3. 周五收盘决策 + 48小时冷静期</strong>
+          每周五 15:35 自动刷新并推送微信，周末复核资金，下周一开盘挂限价单；工作日盘中不盯盘、不情绪化操作。
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      个人量化观察工具 · 仅基于公开行情与自定义规则自动计算，不构成任何投资建议
+    </div>
+  </div>
+</body>
+</html>

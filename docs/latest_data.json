@@ -1,0 +1,103 @@
+{
+  "updated_at": "2026-12-08T21:41:01.357796+08:00",
+  "bond_10y": 1.55,
+  "results": [
+    {
+      "key": "etf50",
+      "name": "南方红利低波50 ETF",
+      "short_name": "南方50",
+      "code": "515450",
+      "market": "sh",
+      "index_name": "标普中国A股大盘红利低波50",
+      "ter_pct": 0.6,
+      "theme_color": "#1F3864",
+      "trade_date": "2026-12-08",
+      "price": 1.52,
+      "daily_chg_pct": -0.52,
+      "ma250": 1.382,
+      "ma250_dev_pct": 10.01,
+      "high_52w": 1.54,
+      "low_52w": 1.25,
+      "drawdown_52w_pct": -1.3,
+      "pos_52w_pct": 93.1,
+      "ret_21d_pct": 4.11,
+      "rsi14": 64.1,
+      "dy_pct": 4.31,
+      "dy_src": "动态锚点推算",
+      "hist_src": "腾讯财经(前复权)",
+      "bond_10y": 1.55,
+      "spread_pct": 2.76,
+      "scores": {
+        "val": 16,
+        "ma": 0,
+        "pos52w": 0,
+        "rsi": 3,
+        "raw": 19,
+        "final": 19
+      },
+      "cb_triggered": true,
+      "grade": "E 级",
+      "zone_name": "极度过热区",
+      "badge_cls": "rose",
+      "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
+      "targets": {
+        "core_70": 1.463,
+        "swing_1": 1.386,
+        "swing_2": 1.309
+      }
+    },
+    {
+      "key": "etf100",
+      "name": "博时红利低波100 ETF",
+      "short_name": "博时100",
+      "code": "159307",
+      "market": "sz",
+      "index_name": "中证红利低波动100",
+      "ter_pct": 0.2,
+      "theme_color": "#1B4D3E",
+      "trade_date": "2026-12-08",
+      "price": 1.08,
+      "daily_chg_pct": 0.47,
+      "ma250": 1.03,
+      "ma250_dev_pct": 4.81,
+      "high_52w": 1.09,
+      "low_52w": 0.924,
+      "drawdown_52w_pct": -0.92,
+      "pos_52w_pct": 94.0,
+      "ret_21d_pct": 1.89,
+      "rsi14": 65.5,
+      "dy_pct": 4.42,
+      "dy_src": "动态锚点推算",
+      "hist_src": "腾讯财经(前复权)",
+      "bond_10y": 1.55,
+      "spread_pct": 2.87,
+      "scores": {
+        "val": 16,
+        "ma": 7,
+        "pos52w": 0,
+        "rsi": 3,
+        "raw": 26,
+        "final": 26
+      },
+      "cb_triggered": true,
+      "grade": "E 级",
+      "zone_name": "极度过热区",
+      "badge_cls": "rose",
+      "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
+      "targets": {
+        "core_70": 1.036,
+        "swing_1": 0.981,
+        "swing_2": 0.926
+      }
+    }
+  ],
+  "sip": {
+    "budget": 3155.0,
+    "mult": 0.5,
+    "mult_txt": "0.5倍减半定投（另50%暂存货基511880）",
+    "spend_amt": 1578,
+    "rec_title": "优先买入：博时红利低波100 ETF (159307)",
+    "order_txt": "159307 场内限价买 1,400 股（约 ¥1,512）",
+    "est_fee": 0.08
+  }
+}
