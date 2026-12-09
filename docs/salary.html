@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="发薪定投助手" />
+  <title>发薪日极简定投小程序</title>
+  <style>
+    :root {
+      --bg-outer: #E2E8F0;
+      --bg-app: #F4F5F7;
+      --bg-card: #FFFFFF;
+      --bg-sub: #F8FAFC;
+      --navy: #0F172A;
+      --navy-mid: #1F3864;
+      --indigo: #3730A3;
+      --emerald: #059669;
+      --emerald-dark: #1B4D3E;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --rose: #DC2626;
+      --rose-bg: #FEF2F2;
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --text-muted: #94A3B8;
+      --border: #E2E8F0;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      line-height: 1.45;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 手机小程序居中卡片框架 */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 顶部微信导航栏 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #34D399;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: #94A3B8;
+      margin-top: 1px;
+    }
+
+    .wx-capsule {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      color: #E2E8F0;
+    }
+
+    .wx-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34D399;
+      display: inline-block;
+    }
+
+    .wx-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* 主内容区 */
+    .main-body {
+      flex: 1;
+      padding: 14px 14px calc(82px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .card-dark {
+      background: linear-gradient(135deg, #0F172A 0%, #1F3864 100%);
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-dark .card-title {
+      color: #FFFFFF;
+    }
+
+    /* 横向月份选择器 */
+    .month-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      scrollbar-width: none;
+    }
+    .month-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .month-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 7px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .month-pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+
+    .month-pill .m-txt {
+      font-size: 13px;
+      font-weight: 800;
+      display: block;
+    }
+
+    .month-pill .m-tag {
+      font-size: 10px;
+      font-weight: 600;
+      margin-top: 2px;
+      display: block;
+      color: var(--amber);
+    }
+
+    .month-pill.active .m-tag {
+      color: #FCD34D;
+    }
+
+    .month-pill .m-tag.plain {
+      color: var(--text-muted);
+    }
+
+    .month-pill.active .m-tag.plain {
+      color: #94A3B8;
+    }
+
+    /* 工资大输入框 */
+    .salary-box {
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+
+    .salary-box:focus-within {
+      border-color: var(--navy-mid);
+      background: #FFFFFF;
+    }
+
+    .salary-prefix {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy-mid);
+    }
+
+    .salary-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .salary-input::placeholder {
+      font-size: 15px;
+      font-weight: 500;
+      color: #94A3B8;
+    }
+
+    .btn-mini {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-demo {
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+
+    .btn-clear {
+      background: #F1F5F9;
+      color: #64748B;
+    }
+
+    /* 公积金三选一胶囊 */
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      color: var(--text-sub);
+      border-radius: 11px;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+
+    /* 现金流 3 列网格 */
+    .cf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .cf-item-lbl {
+      font-size: 10px;
+      color: var(--text-sub);
+    }
+
+    .cf-item-val {
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .invest-total-bar {
+      margin-top: 10px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    /* 标的徽章 */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .badge-voo { background: #1F3864; }
+    .badge-qqqm { background: #3730A3; }
+    .badge-div { background: #1B4D3E; }
+
+    .plan-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .plan-formula {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .plan-main-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px dashed #CBD5E1;
+    }
+
+    .plan-rmb {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-mid);
+    }
+
+    .plan-usd {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-left: 5px;
+    }
+
+    /* 浅绿色实际买入区 */
+    .actual-box {
+      margin-top: 10px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .actual-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #065F46;
+      margin-bottom: 6px;
+    }
+
+    .actual-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1px solid #6EE7B7;
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .actual-prefix {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .actual-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 800;
+      color: #064E3B;
+      outline: none;
+    }
+
+    .actual-input::placeholder {
+      font-size: 12px;
+      font-weight: 500;
+      color: #6EE7B7;
+    }
+
+    .diff-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-top: 6px;
+      color: var(--text-sub);
+    }
+
+    /* 抄底档位卡片 */
+    .tier-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      transition: all 0.15s;
+    }
+
+    .tier-card.triggered {
+      border-color: #34D399;
+      background: #F0FDF4;
+    }
+
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-pill.off {
+      background: #F1F5F9;
+      color: #475569;
+    }
+
+    .toggle-pill.on {
+      background: var(--emerald);
+      color: #FFFFFF;
+    }
+
+    .tier-sub-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #D1FAE5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #065F46;
+    }
+
+    .month-select {
+      border: 1px solid #6EE7B7;
+      background: #FFFFFF;
+      color: #064E3B;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 4px 8px;
+      outline: none;
+    }
+
+    /* 进度条 */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* 参数输入网格 */
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .param-cell {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .param-lbl {
+      font-size: 10px;
+      color: var(--text-sub);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .param-inp {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    /* 历史明细表 */
+    .ledger-row {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .ledger-row:active {
+      background: #F8FAFC;
+    }
+
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-sub);
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    /* 按钮组 */
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+    }
+
+    /* 底部固定 3 栏 Tab 导航 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: calc(60px + env(safe-area-inset-bottom));
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #64748B;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-item.active {
+      color: var(--navy-mid);
+    }
+
+    /* 轻量 Toast */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 自定义确认弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-mask.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 20px;
+      max-width: 340px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .text-emerald { color: var(--emerald); }
+    .text-amber { color: var(--amber); }
+    .text-rose { color: var(--rose); }
+    .text-muted { color: var(--text-muted); }
+    .text-sub { color: var(--text-sub); }
+    .fw-bold { font-weight: 800; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">¥</div>
+        <div>
+          <div class="brand-title">发薪日极简定投小程序</div>
+          <div class="brand-sub">先存后花 · 17万建仓联动 · 离线零依赖版</div>
+        </div>
+      </div>
+      <div class="wx-capsule">
+        <span style="cursor:pointer;" onclick="switchTab(2)">配置</span>
+        <span class="wx-sep"></span>
+        <span><i class="wx-dot"></i> 已同步</span>
+      </div>
+    </header>
+
+    <!-- 主内容渲染容器 -->
+    <main id="main-content" class="main-body"></main>
+
+    <!-- 底部 3 栏导航 -->
+    <nav class="bottom-nav">
+      <button class="nav-item" id="nav-0" onclick="switchTab(0)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9 9h6M9 13h6M12 9v7"></path>
+        </svg>
+        <span>① 发薪算账</span>
+      </button>
+      <button class="nav-item" id="nav-1" onclick="switchTab(1)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+          <polyline points="16 7 22 7 22 13"></polyline>
+        </svg>
+        <span>② 17万建仓</span>
+      </button>
+      <button class="nav-item" id="nav-2" onclick="switchTab(2)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+          <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+        </svg>
+        <span>③ 总账与图表</span>
+      </button>
+    </nav>
+
+    <!-- 全局 Toast -->
+    <div id="toast" class="toast">已保存</div>
+
+    <!-- 自定义确认框 -->
+    <div id="confirm-modal" class="modal-mask">
+      <div class="modal-box">
+        <div id="confirm-title" style="font-size:15px;font-weight:800;margin-bottom:6px;">确认重置</div>
+        <div id="confirm-desc" style="font-size:12px;color:#475569;margin-bottom:14px;">确定要清空所有月份的工资与买入记录并恢复默认参数吗？</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn-action" style="background:#F1F5F9;color:#334155;" onclick="closeConfirm(false)">取消</button>
+          <button class="btn-action" style="background:#DC2626;color:#FFFFFF;" onclick="closeConfirm(true)">确认清空</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 常量与安全存储初始化（使用全新键名 salary_planner_app_v13）
+    // =========================================================================
+    const STORAGE_KEY = 'salary_planner_app_v13';
+    const MONTHS = [
+      '2026-12', '2027-01', '2027-02', '2027-03', '2027-04',
+      '2027-05', '2027-06', '2027-07', '2027-08', '2027-09',
+      '2027-10', '2027-11', '2027-12'
+    ];
+    const BUILD_MONTHS = ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
+
+    function createDefaultState() {
+      const records = {};
+      MONTHS.forEach(m => {
+        records[m] = {
+          salary: '',
+          gjj: m === '2026-12' ? 0 : 4738.5,
+          actualVooUsd: '',
+          actualQqqmUsd: '',
+          actualDivRmb: ''
+        };
+      });
+
+      return {
+        activeTab: 0,
+        selectedMonth: '2026-12',
+        previewFull170k: false,
+        config: {
+          fixedExpense: 3949,
+          fixedSave: 8000,
+          usdRate: 6.6645,
+          ratioVoo: 40,
+          ratioQqqm: 30,
+          ratioDiv: 30,
+          baseUsUsd: 10000.50,
+          estateTaxLimit: 55000
+        },
+        dipTiers: [
+          { id: 'v1', etf: 'VOO',  name: '档位 1 · 标普回调 -10%', dropPct: 10, targetPrice: 646.62, amountRmb: 7000,  triggered: false, month: '2026-12' },
+          { id: 'v2', etf: 'VOO',  name: '档位 2 · 标普深跌 -15%', dropPct: 15, targetPrice: 610.70, amountRmb: 8000,  triggered: false, month: '2027-01' },
+          { id: 'v3', etf: 'VOO',  name: '档位 3 · 标普超跌 -20%', dropPct: 20, targetPrice: 574.78, amountRmb: 10000, triggered: false, month: '2027-02' },
+          { id: 'q1', etf: 'QQQM', name: '档位 4 · 纳指回调 -15%', dropPct: 15, targetPrice: 267.00, amountRmb: 5000,  triggered: false, month: '2026-12' },
+          { id: 'q2', etf: 'QQQM', name: '档位 5 · 纳指深跌 -20%', dropPct: 20, targetPrice: 251.29, amountRmb: 6000,  triggered: false, month: '2027-01' },
+          { id: 'q3', etf: 'QQQM', name: '档位 6 · 纳指破位 -25%', dropPct: 25, targetPrice: 235.59, amountRmb: 8000,  triggered: false, month: '2027-02' }
+        ],
+        records
+      };
+    }
+
+    function loadState() {
+      const def = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return def;
+
+        def.activeTab = [0, 1, 2].includes(parsed.activeTab) ? parsed.activeTab : 0;
+        def.selectedMonth = MONTHS.includes(parsed.selectedMonth) ? parsed.selectedMonth : '2026-12';
+        def.previewFull170k = Boolean(parsed.previewFull170k);
+
+        if (parsed.config && typeof parsed.config === 'object') {
+          Object.keys(def.config).forEach(k => {
+            const v = Number(parsed.config[k]);
+            if (!isNaN(v) && isFinite(v)) def.config[k] = v;
+          });
+        }
+
+        if (Array.isArray(parsed.dipTiers) && parsed.dipTiers.length === 6) {
+          def.dipTiers = def.dipTiers.map((dt, idx) => {
+            const savedTier = parsed.dipTiers[idx] || {};
+            return {
+              ...dt,
+              triggered: Boolean(savedTier.triggered),
+              month: BUILD_MONTHS.includes(savedTier.month) ? savedTier.month : dt.month
+            };
+          });
+        }
+
+        if (parsed.records && typeof parsed.records === 'object') {
+          MONTHS.forEach(m => {
+            if (parsed.records[m]) {
+              const r = parsed.records[m];
+              def.records[m] = {
+                salary: r.salary === '' || r.salary === null || r.salary === undefined ? '' : Number(r.salary),
+                gjj: isNaN(Number(r.gjj)) ? (m === '2026-12' ? 0 : 4738.5) : Number(r.gjj),
+                actualVooUsd: r.actualVooUsd === '' || r.actualVooUsd === null || r.actualVooUsd === undefined ? '' : Number(r.actualVooUsd),
+                actualQqqmUsd: r.actualQqqmUsd === '' || r.actualQqqmUsd === null || r.actualQqqmUsd === undefined ? '' : Number(r.actualQqqmUsd),
+                actualDivRmb: r.actualDivRmb === '' || r.actualDivRmb === null || r.actualDivRmb === undefined ? '' : Number(r.actualDivRmb)
+              };
+            }
+          });
+        }
+        return def;
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let confirmHandler = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // 忽略无痕模式配额异常
+      }
+    }
+
+    function safeNum(val) {
+      if (val === '' || val === null || val === undefined) return 0;
+      const n = Number(val);
+      return isNaN(n) || !isFinite(n) ? 0 : n;
+    }
+
+    function hasInput(val) {
+      return val !== '' && val !== null && val !== undefined && !isNaN(Number(val));
+    }
+
+    function fmt(n, dec = 0) {
+      const v = safeNum(n);
+      return v.toLocaleString('zh-CN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    // =========================================================================
+    // 2. 核心计算引擎（三轨道 17 万建仓 + 先存后花工资切分 + 差额统计）
+    // =========================================================================
+    function getMonthBuildExtra(month) {
+      // 第一轨道：2026-12、2027-01、2027-02 每月固定极速底仓 VOO 24,000 + QQQM 18,000
+      let track1Voo = 0;
+      let track1Qqqm = 0;
+      if (['2026-12', '2027-01', '2027-02'].includes(month)) {
+        track1Voo = 24000;
+        track1Qqqm = 18000;
+      }
+
+      // 第二轨道：已触发抄底档位计入指定月份；未触发余额均分进 2027-03 & 2027-04
+      let track2Voo = 0;
+      let track2Qqqm = 0;
+      let untriggeredVoo = 0;
+      let untriggeredQqqm = 0;
+
+      state.dipTiers.forEach(t => {
+        const amt = safeNum(t.amountRmb);
+        if (t.triggered) {
+          if (t.month === month) {
+            if (t.etf === 'VOO') track2Voo += amt;
+            if (t.etf === 'QQQM') track2Qqqm += amt;
+          }
+        } else {
+          if (t.etf === 'VOO') untriggeredVoo += amt;
+          if (t.etf === 'QQQM') untriggeredQqqm += amt;
+        }
+      });
+
+      let track3Voo = 0;
+      let track3Qqqm = 0;
+      if (month === '2027-03' || month === '2027-04') {
+        track3Voo = untriggeredVoo / 2;
+        track3Qqqm = untriggeredQqqm / 2;
+      }
+
+      const vooBuildRmb = track1Voo + track2Voo + track3Voo;
+      const qqqmBuildRmb = track1Qqqm + track2Qqqm + track3Qqqm;
+      return {
+        track1Voo, track1Qqqm,
+        track2Voo, track2Qqqm,
+        track3Voo, track3Qqqm,
+        vooBuildRmb,
+        qqqmBuildRmb,
+        totalBuildRmb: vooBuildRmb + qqqmBuildRmb
+      };
+    }
+
+    function calcMonth(month) {
+      const rec = state.records[month];
+      const cfg = state.config;
+      const rate = safeNum(cfg.usdRate) || 6.6645;
+      const salaryEntered = hasInput(rec.salary);
+      const salaryVal = safeNum(rec.salary);
+      const gjjVal = safeNum(rec.gjj);
+      const fixedExp = safeNum(cfg.fixedExpense);
+      const fixedSave = safeNum(cfg.fixedSave);
+
+      // 需求规格：若尚未输入工资，本月常规可投资总额显示为 0（提示输入工资）
+      const livingAllowance = salaryEntered ? (salaryVal - fixedExp - fixedSave) : 0;
+      const regularInvestTotal = salaryEntered ? (fixedSave + gjjVal) : 0;
+
+      const rVoo = safeNum(cfg.ratioVoo) / 100;
+      const rQqqm = safeNum(cfg.ratioQqqm) / 100;
+      const rDiv = safeNum(cfg.ratioDiv) / 100;
+
+      const regVooRmb = regularInvestTotal * rVoo;
+      const regQqqmRmb = regularInvestTotal * rQqqm;
+      const planDivRmb = regularInvestTotal * rDiv;
+
+      const build = getMonthBuildExtra(month);
+      const planVooRmb = regVooRmb + build.vooBuildRmb;
+      const planQqqmRmb = regQqqmRmb + build.qqqmBuildRmb;
+
+      const planVooUsd = planVooRmb / rate;
+      const planQqqmUsd = planQqqmRmb / rate;
+
+      const planUsTotalRmb = planVooRmb + planQqqmRmb;
+      const planUsTotalUsd = planVooUsd + planQqqmUsd;
+
+      const hasActVoo = hasInput(rec.actualVooUsd);
+      const hasActQqqm = hasInput(rec.actualQqqmUsd);
+      const hasActDiv = hasInput(rec.actualDivRmb);
+
+      const actVooUsd = safeNum(rec.actualVooUsd);
+      const actQqqmUsd = safeNum(rec.actualQqqmUsd);
+      const actDivRmb = safeNum(rec.actualDivRmb);
+
+      const diffVooUsd = hasActVoo ? (actVooUsd - planVooUsd) : null;
+      const diffQqqmUsd = hasActQqqm ? (actQqqmUsd - planQqqmUsd) : null;
+      const diffDivRmb = hasActDiv ? (actDivRmb - planDivRmb) : null;
+
+      const actUsTotalUsd = actVooUsd + actQqqmUsd;
+      const totalActRmbAll = actUsTotalUsd * rate + actDivRmb;
+
+      return {
+        month, rec, rate, salaryEntered, salaryVal, gjjVal,
+        fixedExp, fixedSave, livingAllowance, regularInvestTotal,
+        regVooRmb, regQqqmRmb, build,
+        planVooRmb, planVooUsd,
+        planQqqmRmb, planQqqmUsd,
+        planUsTotalRmb, planUsTotalUsd,
+        planDivRmb,
+        hasActVoo, actVooUsd, diffVooUsd,
+        hasActQqqm, actQqqmUsd, diffQqqmUsd,
+        hasActDiv, actDivRmb, diffDivRmb,
+        actUsTotalUsd, totalActRmbAll
+      };
+    }
+
+    function calcGlobalSummary() {
+      let loggedMonths = 0;
+      let sumSalary = 0;
+      let sumPlanVooUsd = 0, sumActVooUsd = 0;
+      let sumPlanQqqmUsd = 0, sumActQqqmUsd = 0;
+      let sumPlanDivRmb = 0, sumActDivRmb = 0;
+      let allActUsUsd = 0;
+
+      MONTHS.forEach(m => {
+        const p = calcMonth(m);
+        allActUsUsd += p.actUsTotalUsd;
+        if (p.salaryEntered || p.hasActVoo || p.hasActQqqm || p.hasActDiv) {
+          loggedMonths++;
+          sumSalary += p.salaryVal;
+          sumPlanVooUsd += p.planVooUsd;
+          sumActVooUsd += p.actVooUsd;
+          sumPlanQqqmUsd += p.planQqqmUsd;
+          sumActQqqmUsd += p.actQqqmUsd;
+          sumPlanDivRmb += p.planDivRmb;
+          sumActDivRmb += p.actDivRmb;
+        }
+      });
+
+      let triggeredDipRmb = 0;
+      let untriggeredDipRmb = 0;
+      state.dipTiers.forEach(t => {
+        if (t.triggered) triggeredDipRmb += safeNum(t.amountRmb);
+        else untriggeredDipRmb += safeNum(t.amountRmb);
+      });
+
+      const rate = safeNum(state.config.usdRate) || 6.6645;
+      const baseUsd = safeNum(state.config.baseUsUsd);
+      const full170kAddUsd = 170000 / rate;
+      const exposureUsd = state.previewFull170k
+        ? (baseUsd + full170kAddUsd)
+        : (baseUsd + allActUsUsd);
+      const limitUsd = safeNum(state.config.estateTaxLimit) || 55000;
+      const cushionUsd = limitUsd - exposureUsd;
+
+      return {
+        loggedMonths, sumSalary,
+        sumPlanVooUsd, sumActVooUsd,
+        sumPlanQqqmUsd, sumActQqqmUsd,
+        sumPlanDivRmb, sumActDivRmb,
+        triggeredDipRmb, untriggeredDipRmb,
+        allActUsUsd, exposureUsd, limitUsd, cushionUsd
+      };
+    }
+
+    function renderDiffHtml(diff, unit = '$', dec = 2) {
+      if (diff === null) return '<span class="text-muted">待填实买</span>';
+      const abs = Math.abs(diff);
+      const tol = unit === '$' ? 0.5 : 1;
+      if (abs < tol) {
+        return `<span class="text-emerald fw-bold">✓ 精准匹配 (${diff >= 0 ? '+' : '-'}${unit}${fmt(abs, dec)})</span>`;
+      }
+      if (diff > 0) {
+        return `<span class="text-emerald fw-bold">多买 +${unit}${fmt(abs, dec)}</span>`;
+      }
+      return `<span class="text-amber fw-bold">少买 -${unit}${fmt(abs, dec)}</span>`;
+    }
+
+    // =========================================================================
+    // 3. 交互控制方法
+    // =========================================================================
+    function switchTab(idx) {
+      state.activeTab = idx;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectMonth(m) {
+      state.selectedMonth = m;
+      saveState();
+      renderApp();
+    }
+
+    function quickFillSalary(amount) {
+      state.records[state.selectedMonth].salary = amount;
+      saveState();
+      renderApp();
+      showToast(`已试填 ${state.selectedMonth} 工资 ¥${fmt(amount)}`);
+    }
+
+    function clearSalary() {
+      state.records[state.selectedMonth].salary = '';
+      saveState();
+      renderApp();
+      showToast('已清空本月工资输入');
+    }
+
+    function setGjj(amount) {
+      state.records[state.selectedMonth].gjj = amount;
+      saveState();
+      renderApp();
+    }
+
+    function onMonthInput(field, raw) {
+      const m = state.selectedMonth;
+      if (raw === '') {
+        state.records[m][field] = '';
+      } else {
+        const v = parseFloat(raw);
+        state.records[m][field] = isNaN(v) ? '' : v;
+      }
+      saveState();
+      updateTab1DynamicBlocks();
+    }
+
+    function toggleDip(id) {
+      const t = state.dipTiers.find(x => x.id === id);
+      if (!t) return;
+      t.triggered = !t.triggered;
+      saveState();
+      renderApp();
+      showToast(t.triggered ? `已触发 ${t.etf} -${t.dropPct}%，加码至 ${t.month}` : '已取消触发，余额流入 3/4 月清空');
+    }
+
+    function setDipMonth(id, m) {
+      const t = state.dipTiers.find(x => x.id === id);
+      if (!t) return;
+      t.month = m;
+      saveState();
+      renderApp();
+      showToast(`已调整计入月份为 ${m}`);
+    }
+
+    function togglePreview170k() {
+      state.previewFull170k = !state.previewFull170k;
+      saveState();
+      renderApp();
+    }
+
+    function onConfigChange(key, raw) {
+      const v = parseFloat(raw);
+      if (!isNaN(v) && isFinite(v)) {
+        state.config[key] = v;
+        saveState();
+        renderApp();
+      }
+    }
+
+    function jumpToMonth(m) {
+      state.selectedMonth = m;
+      state.activeTab = 0;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exportJson() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `发薪日定投备份_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已导出 JSON 备份文件');
+      } catch (e) {
+        showToast('导出失败，请尝试复制数据');
+      }
+    }
+
+    function importJson(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          state = loadState();
+          renderApp();
+          showToast('备份已成功导入恢复');
+        } catch (err) {
+          showToast('文件格式错误，导入失败');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function askReset() {
+      document.getElementById('confirm-modal').classList.add('open');
+      confirmHandler = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        saveState();
+        renderApp();
+        showToast('已清空并恢复默认配置');
+      };
+    }
+
+    function closeConfirm(ok) {
+      document.getElementById('confirm-modal').classList.remove('open');
+      if (ok && typeof confirmHandler === 'function') confirmHandler();
+      confirmHandler = null;
+    }
+
+    // =========================================================================
+    // 4. 三大视图渲染器
+    // =========================================================================
+    function renderTab1() {
+      const m = state.selectedMonth;
+      const p = calcMonth(m);
+      const gjj = p.gjjVal;
+      const isGjj0 = Math.abs(gjj - 0) < 0.1;
+      const isGjj65 = Math.abs(gjj - 4738.5) < 0.5;
+      const isGjj80 = Math.abs(gjj - 5832) < 0.5;
+
+      const pillsHtml = MONTHS.map(mo => {
+        const extra = getMonthBuildExtra(mo);
+        const hasBuild = extra.totalBuildRmb > 0;
+        const active = mo === m ? 'active' : '';
+        return `
+          <button class="month-pill ${active}" onclick="selectMonth('${mo}')">
+            <span class="m-txt num">${mo}</span>
+            <span class="m-tag ${hasBuild ? '' : 'plain'}">${hasBuild ? '⚡建仓' : '常规定投'}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <!-- 1. 月份选择器 -->
+        <div class="month-strip">${pillsHtml}</div>
+
+        <!-- 2. 到手工资与公积金输入卡片 -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">💰 本月发薪日到账工资 (RMB)</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-mini btn-demo" onclick="quickFillSalary(16000)">试填 16,000 元</button>
+              <button class="btn-mini btn-clear" onclick="clearSalary()">清空</button>
+            </div>
+          </div>
+          <div class="salary-box">
+            <span class="salary-prefix">¥</span>
+            <input id="inp-salary" class="salary-input num" type="number" inputmode="decimal"
+              value="${p.rec.salary}" oninput="onMonthInput('salary', this.value)"
+              placeholder="输入本月实发到手工资..." />
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;font-weight:700;">
+              <span>本月公积金提取并入（月双边缴存 ¥7,290）</span>
+              <span class="num" style="color:#0F172A;">+¥${fmt(gjj, 1)}</span>
+            </div>
+            <div class="seg-grid">
+              <button class="seg-btn ${isGjj0 ? 'active' : ''}" onclick="setGjj(0)">停提 (¥0)</button>
+              <button class="seg-btn ${isGjj65 ? 'active' : ''}" onclick="setGjj(4738.5)">常规65% (¥4,738.5)</button>
+              <button class="seg-btn ${isGjj80 ? 'active' : ''}" onclick="setGjj(5832)">顶格80% (¥5,832)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 先存后花现金流拆解卡片 -->
+        <section id="t1-cf-card" class="card">
+          ${renderCashflowCardInner(p)}
+        </section>
+
+        <!-- 4. 执行卡片 A：VOO -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="badge badge-voo">VOO</span>
+              <span>标普500 · ${state.config.ratioVoo}% + 当月建仓</span>
+            </div>
+            <span style="font-size:11px;color:#64748B;">汇率 ${p.rate}</span>
+          </div>
+          <div id="t1-voo-plan" class="plan-box">
+            ${renderVooPlanInner(p)}
+          </div>
+          <div class="actual-box">
+            <div class="actual-head">
+              <span>实际买入 VOO (USD)</span>
+              <span id="t1-voo-act-rmb" class="num">折合 ¥${fmt(p.actVooUsd * p.rate, 0)}</span>
+            </div>
+            <div class="actual-input-wrap">
+              <span class="actual-prefix">$</span>
+              <input class="actual-input num" type="number" inputmode="decimal" step="0.01"
+                value="${p.rec.actualVooUsd}" oninput="onMonthInput('actualVooUsd', this.value)"
+                placeholder="券商成交后填入实际买入美元" />
+            </div>
+            <div class="diff-row">
+              <span>差额（实际 − 应买 USD）：</span>
+              <span id="t1-voo-diff" class="num">${renderDiffHtml(p.diffVooUsd, '$', 2)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. 执行卡片 B：QQQM -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="badge badge-qqqm">QQQM</span>
+              <span>纳斯达克100 · ${state.config.ratioQqqm}% + 当月建仓</span>
+            </div>
+            <span style="font-size:11px;color:#64748B;">汇率 ${p.rate}</span>
+          </div>
+          <div id="t1-qqqm-plan" class="plan-box">
+            ${renderQqqmPlanInner(p)}
+          </div>
+          <div class="actual-box">
+            <div class="actual-head">
+              <span>实际买入 QQQM (USD)</span>
+              <span id="t1-qqqm-act-rmb" class="num">折合 ¥${fmt(p.actQqqmUsd * p.rate, 0)}</span>
+            </div>
+            <div class="actual-input-wrap">
+              <span class="actual-prefix">$</span>
+              <input class="actual-input num" type="number" inputmode="decimal" step="0.01"
+                value="${p.rec.actualQqqmUsd}" oninput="onMonthInput('actualQqqmUsd', this.value)"
+                placeholder="券商成交后填入实际买入美元" />
+            </div>
+            <div class="diff-row">
+              <span>差额（实际 − 应买 USD）：</span>
+              <span id="t1-qqqm-diff" class="num">${renderDiffHtml(p.diffQqqmUsd, '$', 2)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. 执行卡片 C：红利低波 / 保障（30% 合并池） -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="badge badge-div">红利低波</span>
+              <span>红利低波 / 保障 (${state.config.ratioDiv}% 合并池)</span>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#1B4D3E;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:7px 10px;margin-bottom:9px;">
+            原20%红利 + 10%购房已合并为30%（优先扣年缴8,000保费，余下定投515450/008163）
+          </div>
+          <div id="t1-div-plan" class="plan-box">
+            ${renderDivPlanInner(p)}
+          </div>
+          <div class="actual-box">
+            <div class="actual-head">
+              <span>实际买入红利低波 / 扣保费 (RMB)</span>
+              <span>境内人民币</span>
+            </div>
+            <div class="actual-input-wrap">
+              <span class="actual-prefix">¥</span>
+              <input class="actual-input num" type="number" inputmode="decimal" step="10"
+                value="${p.rec.actualDivRmb}" oninput="onMonthInput('actualDivRmb', this.value)"
+                placeholder="填入实际买入金额（含当月预留保费）" />
+            </div>
+            <div class="diff-row">
+              <span>差额（实际 − 应买 RMB）：</span>
+              <span id="t1-div-diff" class="num">${renderDiffHtml(p.diffDivRmb, '¥', 0)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. 底部本月汇总条 -->
+        <section id="t1-summary-strip" class="card card-dark">
+          ${renderBottomSummaryInner(p)}
+        </section>
+      `;
+    }
+
+    function renderCashflowCardInner(p) {
+      let livingHtml = `<span class="text-muted">待输入工资</span>`;
+      if (p.salaryEntered) {
+        if (p.livingAllowance < 0) {
+          livingHtml = `<span class="text-rose">¥${fmt(p.livingAllowance)} ⚠超支</span>`;
+        } else {
+          livingHtml = `<span class="text-emerald">¥${fmt(p.livingAllowance)}</span>`;
+        }
+      }
+
+      return `
+        <div class="card-head">
+          <div class="card-title">📊 “先存后花”现金流切分</div>
+          <span style="font-size:10px;color:#64748B;">刚性支出与先存优先锁定</span>
+        </div>
+        <div class="cf-grid">
+          <div>
+            <div class="cf-item-lbl">刚性固定支出</div>
+            <div class="cf-item-val num">¥${fmt(p.fixedExp)}</div>
+          </div>
+          <div style="border-left:1px solid #E2E8F0;border-right:1px solid #E2E8F0;">
+            <div class="cf-item-lbl">工资固定先存</div>
+            <div class="cf-item-val num" style="color:#1F3864;">¥${fmt(p.fixedSave)}</div>
+          </div>
+          <div>
+            <div class="cf-item-lbl">本月可用生活费</div>
+            <div class="cf-item-val num">${livingHtml}</div>
+          </div>
+        </div>
+        <div class="invest-total-bar">
+          <div>
+            <div style="font-weight:700;color:#1E3A8A;">本月常规可投资总额</div>
+            <div style="font-size:10px;color:#3B82F6;">
+              ${p.salaryEntered ? `工资先存 ¥${fmt(p.fixedSave)} + 公积金 ¥${fmt(p.gjjVal, 1)}` : '请先在上方输入本月到账工资'}
+            </div>
+          </div>
+          <div class="num" style="font-size:18px;font-weight:800;color:#1F3864;">
+            ¥${fmt(p.regularInvestTotal, 1)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVooPlanInner(p) {
+      return `
+        <div class="plan-formula">
+          <span>常规 ${state.config.ratioVoo}% (¥${fmt(p.regVooRmb, 0)}) + 建仓加码 (¥${fmt(p.build.vooBuildRmb, 0)})</span>
+        </div>
+        <div class="plan-main-row">
+          <span style="font-size:12px;font-weight:700;color:#334155;">本月应买 VOO</span>
+          <div class="num">
+            <span class="plan-rmb">¥${fmt(p.planVooRmb, 0)}</span>
+            <span class="plan-usd">约 $${fmt(p.planVooUsd, 2)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQqqmPlanInner(p) {
+      return `
+        <div class="plan-formula">
+          <span>常规 ${state.config.ratioQqqm}% (¥${fmt(p.regQqqmRmb, 0)}) + 建仓加码 (¥${fmt(p.build.qqqmBuildRmb, 0)})</span>
+        </div>
+        <div class="plan-main-row">
+          <span style="font-size:12px;font-weight:700;color:#334155;">本月应买 QQQM</span>
+          <div class="num">
+            <span class="plan-rmb">¥${fmt(p.planQqqmRmb, 0)}</span>
+            <span class="plan-usd">约 $${fmt(p.planQqqmUsd, 2)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDivPlanInner(p) {
+      return `
+        <div class="plan-formula">
+          <span>常规可投资总额 × ${state.config.ratioDiv}%</span>
+          <span>参考现价 ¥1.51 约 ${fmt(Math.floor(p.planDivRmb / 1.51 / 100) * 100)} 股</span>
+        </div>
+        <div class="plan-main-row">
+          <span style="font-size:12px;font-weight:700;color:#334155;">本月应买红利低波</span>
+          <div class="num">
+            <span class="plan-rmb" style="color:#1B4D3E;">¥${fmt(p.planDivRmb, 0)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBottomSummaryInner(p) {
+      return `
+        <div style="font-size:11px;color:#93C5FD;margin-bottom:8px;font-weight:700;">
+          📌 ${p.month} 月度汇总核对条
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:10px;">
+            <div style="font-size:10px;color:#CBD5E1;">本月美股合计应买</div>
+            <div class="num" style="font-size:16px;font-weight:800;margin-top:2px;">¥${fmt(p.planUsTotalRmb, 0)}</div>
+            <div class="num" style="font-size:11px;color:#86EFAC;">≈ $${fmt(p.planUsTotalUsd, 2)}</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:10px;">
+            <div style="font-size:10px;color:#CBD5E1;">本月美股合计实买</div>
+            <div class="num" style="font-size:16px;font-weight:800;color:#34D399;margin-top:2px;">$${fmt(p.actUsTotalUsd, 2)}</div>
+            <div class="num" style="font-size:11px;color:#E2E8F0;">全盘实投 ¥${fmt(p.totalActRmbAll, 0)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateTab1DynamicBlocks() {
+      const p = calcMonth(state.selectedMonth);
+      const cf = document.getElementById('t1-cf-card');
+      if (cf) cf.innerHTML = renderCashflowCardInner(p);
+
+      const vp = document.getElementById('t1-voo-plan');
+      if (vp) vp.innerHTML = renderVooPlanInner(p);
+      const vr = document.getElementById('t1-voo-act-rmb');
+      if (vr) vr.textContent = `折合 ¥${fmt(p.actVooUsd * p.rate, 0)}`;
+      const vd = document.getElementById('t1-voo-diff');
+      if (vd) vd.innerHTML = renderDiffHtml(p.diffVooUsd, '$', 2);
+
+      const qp = document.getElementById('t1-qqqm-plan');
+      if (qp) qp.innerHTML = renderQqqmPlanInner(p);
+      const qr = document.getElementById('t1-qqqm-act-rmb');
+      if (qr) qr.textContent = `折合 ¥${fmt(p.actQqqmUsd * p.rate, 0)}`;
+      const qd = document.getElementById('t1-qqqm-diff');
+      if (qd) qd.innerHTML = renderDiffHtml(p.diffQqqmUsd, '$', 2);
+
+      const dp = document.getElementById('t1-div-plan');
+      if (dp) dp.innerHTML = renderDivPlanInner(p);
+      const dd = document.getElementById('t1-div-diff');
+      if (dd) dd.innerHTML = renderDiffHtml(p.diffDivRmb, '¥', 0);
+
+      const ss = document.getElementById('t1-summary-strip');
+      if (ss) ss.innerHTML = renderBottomSummaryInner(p);
+    }
+
+    // -------------------------------------------------------------------------
+    // Tab 2: ② 17万建仓与抄底 + $55k 遗产税安全红线
+    // -------------------------------------------------------------------------
+    function renderTab2() {
+      const sum = calcGlobalSummary();
+      const b3 = getMonthBuildExtra('2027-03');
+      const pctTax = Math.min(100, (sum.exposureUsd / sum.limitUsd) * 100);
+      const isDanger = sum.exposureUsd >= sum.limitUsd * 0.9;
+
+      const tiersHtml = state.dipTiers.map(t => {
+        const opts = BUILD_MONTHS.map(bm =>
+          `<option value="${bm}" ${t.month === bm ? 'selected' : ''}>计入 ${bm}</option>`
+        ).join('');
+
+        return `
+          <div class="tier-card ${t.triggered ? 'triggered' : ''}">
+            <div class="tier-top">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge ${t.etf === 'VOO' ? 'badge-voo' : 'badge-qqqm'}">${t.etf}</span>
+                <div>
+                  <div style="font-size:12px;font-weight:800;">${t.name}</div>
+                  <div class="num" style="font-size:11px;color:#475569;margin-top:2px;">
+                    目标价 <b>$${t.targetPrice.toFixed(2)}</b> · 挂单 <b style="color:#1F3864;">¥${fmt(t.amountRmb)}</b>
+                  </div>
+                </div>
+              </div>
+              <button class="toggle-pill ${t.triggered ? 'on' : 'off'}" onclick="toggleDip('${t.id}')">
+                ${t.triggered ? '✓ 已触发' : '未触发'}
+              </button>
+            </div>
+            ${t.triggered ? `
+              <div class="tier-sub-row">
+                <span>自动加码至 Tab 1 月份：</span>
+                <select class="month-select" onchange="setDipMonth('${t.id}', this.value)">${opts}</select>
+              </div>
+            ` : `
+              <div style="font-size:10px;color:#94A3B8;margin-top:6px;">
+                未触发 → 自动留存至 2027-03 与 2027-04 均分清空
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <!-- 1. 三轨道 17万建仓总览 -->
+        <section class="card card-dark">
+          <div class="card-head">
+            <div class="card-title">⚡ 17万美股建仓池 · 三轨道联动</div>
+            <span style="font-size:10px;background:rgba(255,255,255,0.12);padding:3px 8px;border-radius:999px;color:#86EFAC;">自动并入 Tab 1</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(255,255,255,0.08);border-radius:14px;padding:10px 6px;text-align:center;">
+            <div>
+              <div style="font-size:10px;color:#93C5FD;">第一轨道 · 极速底仓</div>
+              <div class="num" style="font-size:14px;font-weight:800;margin-top:2px;">¥126,000</div>
+              <div style="font-size:10px;color:#86EFAC;">12/1/2月各4.2万</div>
+            </div>
+            <div style="border-left:1px solid rgba(255,255,255,0.15);border-right:1px solid rgba(255,255,255,0.15);">
+              <div style="font-size:10px;color:#93C5FD;">第二轨道 · 已触发抄底</div>
+              <div class="num" style="font-size:14px;font-weight:800;color:#34D399;margin-top:2px;">¥${fmt(sum.triggeredDipRmb)}</div>
+              <div style="font-size:10px;color:#CBD5E1;">抄底总池 ¥44,000</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#93C5FD;">第三轨道 · 3/4月待清</div>
+              <div class="num" style="font-size:14px;font-weight:800;color:#FCD34D;margin-top:2px;">¥${fmt(sum.untriggeredDipRmb)}</div>
+              <div style="font-size:10px;color:#CBD5E1;">均分50%/50%买入</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;background:rgba(0,0,0,0.22);border-radius:10px;padding:8px 10px;font-size:11px;display:flex;justify-content:space-between;color:#E2E8F0;">
+            <span>2027-03 / 04 每月兜底加码：</span>
+            <span class="num" style="color:#FCD34D;font-weight:800;">VOO ¥${fmt(b3.track3Voo)} + QQQM ¥${fmt(b3.track3Qqqm)}</span>
+          </div>
+        </section>
+
+        <!-- 2. 美国遗产税 $55,000 安全红线监控 -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">🛡️ 美国遗产税 $55,000 安全红线监控</div>
+            <button class="btn-mini ${state.previewFull170k ? 'btn-demo' : 'btn-clear'}" onclick="togglePreview170k()">
+              ${state.previewFull170k ? '预览中：打满17万' : '预览打满17万'}
+            </button>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#475569;">
+            <span>当前测算总敞口：<b class="num" style="color:#0F172A;">$${fmt(sum.exposureUsd, 2)}</b></span>
+            <span class="num fw-bold ${isDanger ? 'text-rose' : 'text-emerald'}">${pctTax.toFixed(1)}% / $55,000</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pctTax}%;background:${isDanger ? '#DC2626' : '#059669'};"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;margin-top:6px;">
+            <div>
+              <span class="text-muted" style="display:block;font-size:10px;">现有底仓起点</span>
+              <b class="num">$10,000.50</b>
+            </div>
+            <div>
+              <span class="text-muted" style="display:block;font-size:10px;">${state.previewFull170k ? '17万建仓折算' : 'Tab1累计实买'}</span>
+              <b class="num" style="color:#1F3864;">+$${fmt(state.previewFull170k ? (170000 / (safeNum(state.config.usdRate) || 6.6645)) : sum.allActUsUsd, 2)}</b>
+            </div>
+            <div style="text-align:right;">
+              <span class="text-muted" style="display:block;font-size:10px;">剩余安全垫</span>
+              <b class="num ${sum.cushionUsd >= 0 ? 'text-emerald' : 'text-rose'}">$${fmt(sum.cushionUsd, 2)}</b>
+            </div>
+          </div>
+          <div style="margin-top:10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;font-size:11px;color:#92400E;">
+            💡 逼近 <b>$55,000</b> 安全红线时，现有美国本土资产锁仓不动，后续新增美股定投无缝切换至零美国遗产税的港股 ETF：<b>3086.HK</b> 与 <b>3195.HK</b>。
+          </div>
+        </section>
+
+        <!-- 3. 6档浅跌阶梯抄底开关 -->
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 2px 0;">
+          <span style="font-size:12px;font-weight:800;color:#334155;">第二轨道 · 4.4万浅跌阶梯抄底 (6档开关)</span>
+          <span style="font-size:10px;color:#64748B;">每档全程限买 1 次</span>
+        </div>
+        ${tiersHtml}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // Tab 3: ③ 总账与图表（累计台账 + 2张内联SVG扇形图 + 参数设置 + 备份）
+    // -------------------------------------------------------------------------
+    function buildSvgDonut(slices, centerText) {
+      const size = 104;
+      const stroke = 17;
+      const r = (size - stroke) / 2;
+      const circ = 2 * Math.PI * r;
+      const total = slices.reduce((s, item) => s + (item.val > 0 ? item.val : 0), 0) || 100;
+
+      let offsetPct = 0;
+      const arcs = slices.map(item => {
+        if (item.val <= 0) return '';
+        const pct = item.val / total;
+        const dash = `${pct * circ} ${circ}`;
+        const dashOff = -offsetPct * circ;
+        offsetPct += pct;
+        return `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${item.color}" stroke-width="${stroke}" stroke-dasharray="${dash}" stroke-dashoffset="${dashOff}" transform="rotate(-90 ${size / 2} ${size / 2})"></circle>`;
+      }).join('');
+
+      return `
+        <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;">
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+            <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="${stroke}"></circle>
+            ${arcs}
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#0F172A;" class="num">
+            ${centerText}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTab3() {
+      const sum = calcGlobalSummary();
+      const cfg = state.config;
+      const ratioSum = safeNum(cfg.ratioVoo) + safeNum(cfg.ratioQqqm) + safeNum(cfg.ratioDiv);
+
+      const vooDiff = sum.loggedMonths > 0 ? (sum.sumActVooUsd - sum.sumPlanVooUsd) : null;
+      const qqqmDiff = sum.loggedMonths > 0 ? (sum.sumActQqqmUsd - sum.sumPlanQqqmUsd) : null;
+      const divDiff = sum.loggedMonths > 0 ? (sum.sumActDivRmb - sum.sumPlanDivRmb) : null;
+
+      const rowsHtml = MONTHS.map(m => {
+        const p = calcMonth(m);
+        const active = p.salaryEntered || p.hasActVoo || p.hasActQqqm || p.hasActDiv;
+        return `
+          <div class="ledger-row" onclick="jumpToMonth('${m}')" style="opacity:${active ? '1' : '0.72'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="num" style="font-size:13px;font-weight:800;">${m}</span>
+              <span style="font-size:11px;color:#1F3864;font-weight:700;">
+                ${active ? '已录入 · 点击编辑 →' : '点击填工资 →'}
+              </span>
+            </div>
+            <div class="ledger-grid num">
+              <div>
+                <span class="text-muted" style="display:block;font-size:10px;">到手工资</span>
+                <b>${p.salaryEntered ? `¥${fmt(p.salaryVal)}` : '-'}</b>
+              </div>
+              <div>
+                <span class="text-muted" style="display:block;font-size:10px;">美股实买/应买</span>
+                <b style="color:#1F3864;">$${fmt(p.actUsTotalUsd, 0)}</b><span class="text-muted">/$${fmt(p.planUsTotalUsd, 0)}</span>
+              </div>
+              <div style="text-align:right;">
+                <span class="text-muted" style="display:block;font-size:10px;">红利实买/应买</span>
+                <b style="color:#1B4D3E;">¥${fmt(p.actDivRmb, 0)}</b><span class="text-muted">/¥${fmt(p.planDivRmb, 0)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <!-- 1. 13个月累计总账卡片 -->
+        <section class="card card-dark">
+          <div class="card-head">
+            <div class="card-title">📒 13个月累计执行总账 (${sum.loggedMonths}个月已记)</div>
+            <span class="num" style="font-size:11px;color:#86EFAC;font-weight:700;">累计工资 ¥${fmt(sum.sumSalary)}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;">
+            <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:9px 11px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+                <span style="font-weight:700;color:#93C5FD;">VOO 标普500 累计</span>
+                <span class="num">${renderDiffHtml(vooDiff, '$', 2)}</span>
+              </div>
+              <div class="num" style="display:flex;justify-content:space-between;color:#CBD5E1;">
+                <span>应买：$${fmt(sum.sumPlanVooUsd, 2)}</span>
+                <span>实买：<b style="color:#FFFFFF;">$${fmt(sum.sumActVooUsd, 2)}</b></span>
+              </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:9px 11px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+                <span style="font-weight:700;color:#C4B5FD;">QQQM 纳指100 累计</span>
+                <span class="num">${renderDiffHtml(qqqmDiff, '$', 2)}</span>
+              </div>
+              <div class="num" style="display:flex;justify-content:space-between;color:#CBD5E1;">
+                <span>应买：$${fmt(sum.sumPlanQqqmUsd, 2)}</span>
+                <span>实买：<b style="color:#FFFFFF;">$${fmt(sum.sumActQqqmUsd, 2)}</b></span>
+              </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.08);border-radius:12px;padding:9px 11px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+                <span style="font-weight:700;color:#6EE7B7;">红利低波 / 保障 累计</span>
+                <span class="num">${renderDiffHtml(divDiff, '¥', 0)}</span>
+              </div>
+              <div class="num" style="display:flex;justify-content:space-between;color:#CBD5E1;">
+                <span>应买：¥${fmt(sum.sumPlanDivRmb, 0)}</span>
+                <span>实买：<b style="color:#FFFFFF;">¥${fmt(sum.sumActDivRmb, 0)}</b></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 两张纯内联 SVG 扇形图 -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">🍩 资产与增量定投扇形图</div>
+          </div>
+
+          <!-- 图表 1：每月增量定投比例 -->
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:12px;margin-bottom:10px;">
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:8px;">图表 1 · 每月增量定投比例 (三桶极简配置)</div>
+            <div style="display:flex;align-items:center;gap:14px;">
+              ${buildSvgDonut([
+                { val: safeNum(cfg.ratioVoo), color: '#1F3864' },
+                { val: safeNum(cfg.ratioQqqm), color: '#4F46E5' },
+                { val: safeNum(cfg.ratioDiv), color: '#1B4D3E' }
+              ], `${ratioSum}%`)}
+              <div style="flex:1;display:flex;flex-direction:column;gap:7px;font-size:11px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#1F3864;display:inline-block;"></i>VOO 标普500</span>
+                  <b class="num">${cfg.ratioVoo}%</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#4F46E5;display:inline-block;"></i>QQQM 纳指100</span>
+                  <b class="num">${cfg.ratioQqqm}%</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#1B4D3E;display:inline-block;"></i>红利低波/保障</span>
+                  <b class="num">${cfg.ratioDiv}%</b>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 图表 2：个人存量资产比例 (80.33万) -->
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:12px;">
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:8px;">图表 2 · 个人存量资产比例 (总计 80.33万)</div>
+            <div style="display:flex;align-items:center;gap:14px;">
+              ${buildSvgDonut([
+                { val: 54.6, color: '#0F172A' },
+                { val: 31.7, color: '#2563EB' },
+                { val: 13.7, color: '#D97706' }
+              ], '80.33万')}
+              <div style="flex:1;display:flex;flex-direction:column;gap:7px;font-size:11px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#0F172A;display:inline-block;"></i>人民币全量资产</span>
+                  <b class="num">54.6% · 43.84万</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#2563EB;display:inline-block;"></i>美股及建仓池</span>
+                  <b class="num">31.7% · 25.48万</b>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="display:flex;align-items:center;gap:6px;"><i style="width:9px;height:9px;border-radius:2px;background:#D97706;display:inline-block;"></i>黄金压舱石</span>
+                  <b class="num">13.7% · 11.00万</b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 核心参数配置与备份 -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">⚙️ 核心参数与数据备份</div>
+            <span class="num" style="font-size:11px;font-weight:700;color:${ratioSum === 100 ? '#059669' : '#DC2626'};">
+              比例合计 ${ratioSum}%
+            </span>
+          </div>
+
+          <div class="param-grid" style="margin-bottom:8px;">
+            <div class="param-cell">
+              <span class="param-lbl">刚性支出 (元)</span>
+              <input class="param-inp num" type="number" value="${cfg.fixedExpense}" onchange="onConfigChange('fixedExpense', this.value)" />
+            </div>
+            <div class="param-cell">
+              <span class="param-lbl">工资先存 (元)</span>
+              <input class="param-inp num" type="number" value="${cfg.fixedSave}" onchange="onConfigChange('fixedSave', this.value)" />
+            </div>
+            <div class="param-cell">
+              <span class="param-lbl">美元汇率</span>
+              <input class="param-inp num" type="number" step="0.0001" value="${cfg.usdRate}" onchange="onConfigChange('usdRate', this.value)" />
+            </div>
+          </div>
+
+          <div class="param-grid" style="margin-bottom:12px;">
+            <div class="param-cell">
+              <span class="param-lbl">VOO 比例 (%)</span>
+              <input class="param-inp num" type="number" value="${cfg.ratioVoo}" onchange="onConfigChange('ratioVoo', this.value)" />
+            </div>
+            <div class="param-cell">
+              <span class="param-lbl">QQQM 比例 (%)</span>
+              <input class="param-inp num" type="number" value="${cfg.ratioQqqm}" onchange="onConfigChange('ratioQqqm', this.value)" />
+            </div>
+            <div class="param-cell">
+              <span class="param-lbl">红利比例 (%)</span>
+              <input class="param-inp num" type="number" value="${cfg.ratioDiv}" onchange="onConfigChange('ratioDiv', this.value)" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-action" style="background:#0F172A;color:#FFFFFF;" onclick="exportJson()">📤 导出备份</button>
+            <label class="btn-action" style="background:#F1F5F9;color:#1E293B;">
+              📥 导入恢复
+              <input type="file" accept=".json" style="display:none;" onchange="importJson(event)" />
+            </label>
+            <button class="btn-action" style="background:#FEF2F2;color:#DC2626;" onclick="askReset()">🗑️ 恢复默认</button>
+          </div>
+        </section>
+
+        <!-- 4. 13个月明细列表 -->
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 2px 0;">
+          <span style="font-size:12px;font-weight:800;color:#334155;">📅 月度历史明细 (2026-12 ~ 2027-12)</span>
+          <span style="font-size:10px;color:#64748B;">点击跳转录入</span>
+        </div>
+        ${rowsHtml}
+      `;
+    }
+
+    function renderApp() {
+      [0, 1, 2].forEach(i => {
+        const nav = document.getElementById(`nav-${i}`);
+        if (nav) nav.classList.toggle('active', state.activeTab === i);
+      });
+
+      const container = document.getElementById('main-content');
+      if (!container) return;
+      if (state.activeTab === 0) container.innerHTML = renderTab1();
+      else if (state.activeTab === 1) container.innerHTML = renderTab2();
+      else container.innerHTML = renderTab3();
+    }
+
+    window.addEventListener('DOMContentLoaded', renderApp);
+  </script>
+</body>
+</html>
