@@ -3,7 +3,7 @@ name: 每周五自动更新红利择时看板并推送微信
 on:
   schedule:
     # 每周五 北京时间 15:35 = UTC 07:35 (周五收盘后35分钟自动运行)
-    - cron: '35 7 * * 5'
+    - cron: '35 7 * * 1-5'
   workflow_dispatch:
 
 permissions:
