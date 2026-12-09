@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-08T22:05:16.568715+08:00",
-  "bond_10y": 1.55,
+  "updated_at": "2026-12-09T21:35:59.246539+08:00",
+  "bond_10y": 1.537,
   "results": [
     {
       "key": "etf50",
@@ -11,29 +11,37 @@
       "index_name": "标普中国A股大盘红利低波50",
       "ter_pct": 0.6,
       "theme_color": "#1F3864",
-      "trade_date": "2026-12-08",
+      "spread_thresholds": [
+        3.5,
+        3.2,
+        2.9,
+        2.5
+      ],
+      "anchor_dy_pct": 4.31,
+      "anchor_price": 1.52,
+      "trade_date": "2026-12-09",
       "price": 1.52,
-      "daily_chg_pct": -0.52,
+      "daily_chg_pct": -0.2,
       "ma250": 1.382,
-      "ma250_dev_pct": 10.01,
-      "high_52w": 1.54,
+      "ma250_dev_pct": 9.97,
+      "high_52w": 1.537,
       "low_52w": 1.25,
-      "drawdown_52w_pct": -1.3,
-      "pos_52w_pct": 93.1,
-      "ret_21d_pct": 4.11,
-      "rsi14": 64.1,
+      "drawdown_52w_pct": -1.11,
+      "pos_52w_pct": 94.1,
+      "ret_21d_pct": 4.47,
+      "rsi14": 64.0,
       "dy_pct": 4.31,
       "dy_src": "动态锚点推算",
       "hist_src": "腾讯财经(前复权)",
-      "bond_10y": 1.55,
-      "spread_pct": 2.76,
+      "bond_10y": 1.537,
+      "spread_pct": 2.77,
       "scores": {
         "val": 16,
-        "ma": 0,
+        "ma": 3,
         "pos52w": 0,
         "rsi": 3,
-        "raw": 19,
-        "final": 19
+        "raw": 22,
+        "final": 22
       },
       "cb_triggered": true,
       "grade": "E 级",
@@ -41,9 +49,9 @@
       "badge_cls": "rose",
       "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
       "targets": {
-        "core_70": 1.463,
-        "swing_1": 1.386,
-        "swing_2": 1.309
+        "core_70": 1.46,
+        "swing_1": 1.383,
+        "swing_2": 1.306
       }
     },
     {
@@ -55,39 +63,47 @@
       "index_name": "中证红利低波动100",
       "ter_pct": 0.2,
       "theme_color": "#1B4D3E",
-      "trade_date": "2026-12-08",
-      "price": 1.08,
-      "daily_chg_pct": 0.47,
-      "ma250": 1.03,
-      "ma250_dev_pct": 4.81,
-      "high_52w": 1.09,
+      "spread_thresholds": [
+        3.7,
+        3.35,
+        3.0,
+        2.6
+      ],
+      "anchor_dy_pct": 4.65,
+      "anchor_price": 1.07,
+      "trade_date": "2026-12-09",
+      "price": 1.07,
+      "daily_chg_pct": -0.65,
+      "ma250": 1.031,
+      "ma250_dev_pct": 3.83,
+      "high_52w": 1.085,
       "low_52w": 0.924,
-      "drawdown_52w_pct": -0.92,
-      "pos_52w_pct": 94.0,
-      "ret_21d_pct": 1.89,
-      "rsi14": 65.5,
-      "dy_pct": 4.42,
-      "dy_src": "动态锚点推算",
+      "drawdown_52w_pct": -1.38,
+      "pos_52w_pct": 90.7,
+      "ret_21d_pct": 1.23,
+      "rsi14": 58.4,
+      "dy_pct": 4.65,
+      "dy_src": "中证官网(930955)",
       "hist_src": "腾讯财经(前复权)",
-      "bond_10y": 1.55,
-      "spread_pct": 2.87,
+      "bond_10y": 1.537,
+      "spread_pct": 3.11,
       "scores": {
-        "val": 16,
+        "val": 26,
         "ma": 7,
         "pos52w": 0,
         "rsi": 3,
-        "raw": 26,
-        "final": 26
+        "raw": 36,
+        "final": 36
       },
       "cb_triggered": true,
-      "grade": "E 级",
-      "zone_name": "极度过热区",
-      "badge_cls": "rose",
-      "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
+      "grade": "D 级",
+      "zone_name": "偏贵警戒区",
+      "badge_cls": "amber",
+      "action_10w": "大笔坚决停买；已有波段仓可止盈50%",
       "targets": {
-        "core_70": 1.036,
-        "swing_1": 0.981,
-        "swing_2": 0.926
+        "core_70": 1.031,
+        "swing_1": 0.977,
+        "swing_2": 0.922
       }
     }
   ],
@@ -97,7 +113,7 @@
     "mult_txt": "0.5倍减半定投（另50%暂存货基511880）",
     "spend_amt": 1578,
     "rec_title": "优先买入：博时红利低波100 ETF (159307)",
-    "order_txt": "159307 场内限价买 1,400 股（约 ¥1,512）",
-    "est_fee": 0.08
+    "order_txt": "159307 场内限价买 1,400 股（约 ¥1,498）",
+    "est_fee": 0.07
   }
 }
