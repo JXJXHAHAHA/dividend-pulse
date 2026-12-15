@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-14T17:59:05.206375+08:00",
-  "bond_10y": 1.517,
+  "updated_at": "2026-12-15T17:38:19.994567+08:00",
+  "bond_10y": 1.508,
   "results": [
     {
       "key": "etf50",
@@ -19,22 +19,22 @@
       ],
       "anchor_dy_pct": 4.28,
       "anchor_price": 1.53,
-      "trade_date": "2026-12-14",
+      "trade_date": "2026-12-15",
       "price": 1.53,
-      "daily_chg_pct": 0.72,
-      "ma250": 1.384,
-      "ma250_dev_pct": 10.55,
-      "high_52w": 1.54,
+      "daily_chg_pct": -0.13,
+      "ma250": 1.385,
+      "ma250_dev_pct": 10.5,
+      "high_52w": 1.55,
       "low_52w": 1.25,
-      "drawdown_52w_pct": -0.65,
-      "pos_52w_pct": 96.6,
-      "ret_21d_pct": 4.72,
-      "rsi14": 66.4,
+      "drawdown_52w_pct": -1.29,
+      "pos_52w_pct": 93.3,
+      "ret_21d_pct": 2.62,
+      "rsi14": 65.8,
       "dy_pct": 4.28,
       "dy_src": "动态锚点推算",
       "hist_src": "腾讯财经(前复权)",
-      "bond_10y": 1.517,
-      "spread_pct": 2.76,
+      "bond_10y": 1.508,
+      "spread_pct": 2.77,
       "scores": {
         "val": 16,
         "ma": 0,
@@ -49,9 +49,9 @@
       "badge_cls": "rose",
       "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
       "targets": {
-        "core_70": 1.463,
-        "swing_1": 1.386,
-        "swing_2": 1.309
+        "core_70": 1.472,
+        "swing_1": 1.395,
+        "swing_2": 1.317
       }
     },
     {
@@ -69,23 +69,23 @@
         3.0,
         2.6
       ],
-      "anchor_dy_pct": 4.48,
+      "anchor_dy_pct": 4.47,
       "anchor_price": 1.1,
-      "trade_date": "2026-12-14",
+      "trade_date": "2026-12-15",
       "price": 1.1,
-      "daily_chg_pct": 1.66,
+      "daily_chg_pct": -0.09,
       "ma250": 1.031,
-      "ma250_dev_pct": 6.69,
-      "high_52w": 1.1,
+      "ma250_dev_pct": 6.67,
+      "high_52w": 1.11,
       "low_52w": 0.924,
-      "drawdown_52w_pct": 0.0,
-      "pos_52w_pct": 100.0,
-      "ret_21d_pct": 4.66,
-      "rsi14": 72.2,
-      "dy_pct": 4.48,
+      "drawdown_52w_pct": -0.9,
+      "pos_52w_pct": 94.6,
+      "ret_21d_pct": 2.9,
+      "rsi14": 71.7,
+      "dy_pct": 4.47,
       "dy_src": "中证官网(930955)",
       "hist_src": "腾讯财经(前复权)",
-      "bond_10y": 1.517,
+      "bond_10y": 1.508,
       "spread_pct": 2.96,
       "scores": {
         "val": 16,
@@ -101,9 +101,9 @@
       "badge_cls": "rose",
       "action_10w": "停买；清空波段仓回资金池（留70%底仓）",
       "targets": {
-        "core_70": 1.045,
-        "swing_1": 0.99,
-        "swing_2": 0.935
+        "core_70": 1.054,
+        "swing_1": 0.999,
+        "swing_2": 0.944
       }
     }
   ],
